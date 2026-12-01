@@ -4,11 +4,25 @@ import '../tokens/spacing.dart';
 import 'wab_colors.dart';
 import 'type_scale.dart';
 
-/// Kai fallback chain — the face for ALL text. First entry is the bundled
-/// LXGW WenKai TC (霞鶩文楷, pubspec family `WabKai`, 繁簡全覆蓋), so
-/// consumers need no system fonts at all. 正楷帶行意 — no 宋體, no 黑體.
+/// Kai fallback chain — the face for all text, and the default. First entry
+/// is the bundled 全字庫正楷體 (TW-Kai, pubspec family `WabZhengKai`), cut to
+/// the Big5 hanzi and CJK punctuation, so Traditional Chinese is drawn in it.
+/// It has no Latin and no Simplified forms: those, and any rarer character,
+/// come from LXGW WenKai TC next (霞鶩文楷, family `WabKai`, 繁簡全覆蓋), so
+/// consumers need no system fonts at all. 正楷 — no 宋體, no 黑體.
+///
+/// For Simplified Chinese use [kWabHansKaiFallback]: a Simplified line here
+/// would mix the two faces, character by character.
 /// The system names below are pure last-resort fallbacks.
 const List<String> kWabKaiFallback = [
+  'packages/wabisabi/WabZhengKai',
+  ...kWabHansKaiFallback,
+];
+
+/// Kai fallback chain for Simplified Chinese: 霞鶩文楷 first, which has every
+/// Simplified form, so a Simplified line is drawn in one face. 正楷帶行意.
+/// The system names below are pure last-resort fallbacks.
+const List<String> kWabHansKaiFallback = [
   'packages/wabisabi/WabKai',
   'Kaiti SC',
   'STKaiti',
@@ -31,10 +45,26 @@ const List<String> kWabDisplayFallback = [
 
 /// Monospace fallback chain — for code and English labels. First entry is
 /// the bundled JetBrains Mono (pubspec family `WabMono`). It has no CJK, so
-/// the bundled 文楷 comes next: a Chinese word in a monospace label is drawn
-/// in the kit's own Kai rather than whatever face the system has, or none.
+/// the kit's Kai comes next, as in [kWabKaiFallback]: a Chinese word in a
+/// monospace label is drawn in the kit's own Kai rather than whatever face the
+/// system has, or none. For Simplified Chinese use [kWabHansMonoFallback].
 /// The system names below are pure last-resort fallbacks.
 const List<String> kWabMonoFallback = [
+  'packages/wabisabi/WabMono',
+  'packages/wabisabi/WabZhengKai',
+  'packages/wabisabi/WabKai',
+  'JetBrains Mono',
+  'SF Mono',
+  'SFMono-Regular',
+  'Menlo',
+  'DejaVu Sans Mono',
+  'Consolas',
+  'monospace',
+];
+
+/// Monospace fallback chain for Simplified Chinese: JetBrains Mono, then
+/// 霞鶩文楷, as [kWabHansKaiFallback].
+const List<String> kWabHansMonoFallback = [
   'packages/wabisabi/WabMono',
   'packages/wabisabi/WabKai',
   'JetBrains Mono',

@@ -107,10 +107,16 @@ thins out on a screen, and muted ink makes it worse, so the two rungs under
   The example may use ordinary content imagery to demonstrate image widgets.
 - **No external runtime packages.** A design system that pulls in dependencies
   exports them to every consuming app.
-- **Fonts bundled at full charset.** `assets/fonts/WabKai-*.ttf` is LXGW WenKai
-  TC uncut, ~15 MB each, so 繁/簡 coverage never falls back to a system face.
-  `tool/build_fonts.sh` regenerates them. This is ~30 MB in git and in every app
-  bundle — a real cost, accepted knowingly, worth revisiting for web targets.
+- **Fonts bundled at full charset, behind one cut face.** `assets/fonts/WabKai-*.ttf`
+  is LXGW WenKai TC uncut, ~15 MB each, so 繁/簡 coverage never falls back to a
+  system face. The default face in front of it, `WabZhengKai-Regular.ttf`, is
+  全字庫正楷體 cut to Big5's hanzi (~19 MB of the ~35 MB uncut): what the cut
+  leaves out falls to the uncut WabKai, never to the system. Simplified text
+  takes chains that start at WabKai, because 正楷 would draw only the
+  characters the two scripts share and leave a mixed line.
+  `tool/build_fonts.sh` regenerates all of them. This is ~50 MB in git and in
+  every app bundle — a real cost, accepted knowingly, worth revisiting for web
+  targets.
 
 ## Release
 

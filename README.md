@@ -54,18 +54,25 @@ checked, by `tool/check_layering.dart` and `tool/check_public_api.dart` in CI.
 
 The package bundles its own faces so consumers never depend on a system font:
 
+- **WabZhengKai** — 全字庫正楷體 ([TW-Kai](https://data.gov.tw/dataset/5961)),
+  the default face. Cut to Big5's hanzi and CJK punctuation, with no Latin,
+  so it draws Traditional Chinese and nothing else.
 - **WabKai** — [LXGW WenKai TC](https://github.com/lxgw/LxgwWenKaiTC) (霞鶩文楷 TC),
-  繁簡全覆蓋, Regular and Medium.
+  繁簡全覆蓋, Regular and Medium. It follows WabZhengKai in every chain, so it
+  draws Latin, digits, Simplified forms and any rarer character, and it leads
+  the Simplified chains (`kWabHansKaiFallback`, `kWabHansMonoFallback`,
+  `WabTypographyScope(simplified: true)`), so a Simplified line is one face.
 - **WabMono** — [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono),
   static 400/500 instances. It has no CJK; `kWabMonoFallback` puts WabKai
   next, so Chinese in a monospace label is drawn in WabKai too.
 
-Both are licensed **SIL Open Font License 1.1**, not under this package's
-licence. The full OFL texts ship in `assets/fonts/`. The files are renamed
+All are licensed **SIL Open Font License 1.1**, not under this package's
+licence; TW-Kai's notice offers the OFL or Taiwan's Open Government Data
+License, and the kit takes the OFL. The full OFL texts ship in `assets/fonts/`. The files are renamed
 because OFL reserves the original names; if you rebuild them, keep the renaming
 (`tool/build_fonts.sh` does).
 
-This is roughly 30 MB of font data in the package and in every app that bundles
+This is roughly 50 MB of font data in the package and in every app that bundles
 it — a deliberate trade for never falling back to a system face. See
 ARCHITECTURE.md.
 

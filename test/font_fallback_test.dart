@@ -35,26 +35,113 @@ Future<Uint8List> _pixels(String text, TextStyle style) async {
 }
 
 void main() {
-  testWidgets('Chinese in the monospace chain is drawn in the bundled Kai', (
+  // One load per test file: the engine keeps a family once loaded.
+  Future<void> loadAll() async {
+    await _load(kWabMonoFamily, 'WabMono-Regular.ttf');
+    await _load(kWabKaiFamily, 'WabZhengKai-Regular.ttf');
+    await _load(kWabHansKaiFamily, 'WabKai-Regular.ttf');
+  }
+
+  // The faces alone, with no chain to fall back on.
+  const zhengKai = TextStyle(fontFamily: kWabKaiFamily, fontSize: 32);
+  const wenKai = TextStyle(fontFamily: kWabHansKaiFamily, fontSize: 32);
+  const latin = TextStyle(fontFamily: kWabMonoFamily, fontSize: 32);
+
+  testWidgets('each chain draws each script in the face it names', (
     tester,
   ) async {
     await tester.runAsync(() async {
-      await _load(kWabMonoFamily, 'WabMono-Regular.ttf');
-      await _load(kWabKaiFamily, 'WabKai-Regular.ttf');
+      await loadAll();
 
+      const kai = TextStyle(
+        fontFamily: kWabKaiFamily,
+        fontFamilyFallback: kWabKaiFallback,
+        fontSize: 32,
+      );
+      const hans = TextStyle(
+        fontFamily: kWabHansKaiFamily,
+        fontFamilyFallback: kWabHansKaiFallback,
+        fontSize: 32,
+      );
       const mono = TextStyle(
         fontFamily: kWabMonoFamily,
         fontFamilyFallback: kWabMonoFallback,
         fontSize: 32,
       );
-      const kai = TextStyle(fontFamily: kWabKaiFamily, fontSize: 32);
-      const latin = TextStyle(fontFamily: kWabMonoFamily, fontSize: 32);
+      const hansMono = TextStyle(
+        fontFamily: kWabMonoFamily,
+        fontFamilyFallback: kWabHansMonoFallback,
+        fontSize: 32,
+      );
 
-      // WabMono has no 事, so the chain must reach WabKai for it.
-      expect(await _pixels('事', mono), await _pixels('事', kai));
-      // Latin still comes from WabMono.
+      // The faces differ, or the rest proves nothing.
+      expect(await _pixels('事', zhengKai), isNot(await _pixels('事', wenKai)));
+
+      // The chains' order, read through a first face with no Chinese, so
+      // each character comes from the first face in the chain that has it.
+      const kaiChain = TextStyle(
+        fontFamily: kWabMonoFamily,
+        fontFamilyFallback: kWabKaiFallback,
+        fontSize: 32,
+      );
+      const hansChain = TextStyle(
+        fontFamily: kWabMonoFamily,
+        fontFamilyFallback: kWabHansKaiFallback,
+        fontSize: 32,
+      );
+      expect(await _pixels('事', kaiChain), await _pixels('事', zhengKai));
+      expect(await _pixels('从', kaiChain), await _pixels('从', wenKai));
+      expect(await _pixels('事', hansChain), await _pixels('事', wenKai));
+
+      // The default chain: Traditional in 正楷; what 正楷 lacks, a
+      // Simplified form and Latin, in 文楷.
+      expect(await _pixels('事', kai), await _pixels('事', zhengKai));
+      expect(await _pixels('从', kai), await _pixels('从', wenKai));
+      expect(await _pixels('g', kai), await _pixels('g', wenKai));
+
+      // The Simplified chain: 文楷 throughout.
+      expect(await _pixels('事', hans), await _pixels('事', wenKai));
+
+      // Monospace: Latin from WabMono, Chinese from the chain's Kai.
       expect(await _pixels('g', mono), await _pixels('g', latin));
-      expect(await _pixels('g', mono), isNot(await _pixels('g', kai)));
+      expect(await _pixels('g', mono), isNot(await _pixels('g', wenKai)));
+      expect(await _pixels('事', mono), await _pixels('事', zhengKai));
+      expect(await _pixels('事', hansMono), await _pixels('事', wenKai));
     });
+  });
+
+  testWidgets('a scope sets the chain its subtree inherits', (tester) async {
+    late TextStyle traditional;
+    late TextStyle simplified;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Column(
+          children: [
+            WabTypographyScope(
+              child: Builder(
+                builder: (context) {
+                  traditional = DefaultTextStyle.of(context).style;
+                  return const SizedBox();
+                },
+              ),
+            ),
+            WabTypographyScope(
+              simplified: true,
+              child: Builder(
+                builder: (context) {
+                  simplified = DefaultTextStyle.of(context).style;
+                  return const SizedBox();
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    expect(traditional.fontFamily, kWabKaiFamily);
+    expect(traditional.fontFamilyFallback, kWabKaiFallback);
+    expect(simplified.fontFamily, kWabHansKaiFamily);
+    expect(simplified.fontFamilyFallback, kWabHansKaiFallback);
   });
 }

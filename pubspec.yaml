@@ -24,10 +24,16 @@ dev_dependencies:
 flutter:
 
   # Bundled fonts — full charsets, no system-font dependency for consumers.
-  # All SIL OFL 1.1; licenses in assets/fonts/OFL-*.txt.
+  # All SIL OFL 1.1 (TW-Kai under the OFL option its notice offers);
+  # licenses in assets/fonts/OFL-*.txt.
   # Regenerate with tool/build_fonts.sh. Referenced as
   # 'packages/wabisabi/WabKai' etc. (see the fallback chains in wab_theme.dart).
   fonts:
+    # 正楷 — 全字庫正楷體 (TW-Kai), the default face, cut to Big5's hanzi
+    # and CJK punctuation; no Latin. WabKai below draws what it lacks.
+    - family: WabZhengKai
+      fonts:
+        - asset: assets/fonts/WabZhengKai-Regular.ttf
     # 正楷帶行意 — LXGW WenKai TC (霞鶩文楷 TC), 繁簡全覆蓋 25k+ 字.
     # Medium (500) stands in for bold; heavier FontWeights resolve to it.
     - family: WabKai

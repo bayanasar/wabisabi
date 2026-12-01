@@ -1,5 +1,38 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- The default Kai face is now 全字庫正楷體 (TW-Kai, from Taiwan's Ministry of
+  Digital Affairs), bundled as `WabZhengKai` and cut to Big5's 13,063 hanzi
+  with CJK punctuation, full-width forms and bopomofo. `kWabKaiFamily` names
+  it, and `kWabKaiFallback` and `kWabMonoFallback` put it first, with LXGW
+  WenKai TC (`WabKai`) right after, so Traditional Chinese is drawn in 正楷
+  and everything it lacks — Latin, digits, Simplified forms, rarer
+  characters — in 文楷 as before.
+  - It has one weight. A bold Traditional line is emboldened by the engine,
+    not drawn from a Medium master as 文楷's is.
+  - It adds about 19 MB of font data to every app.
+- `kWabDisplayFamily` and `kWabDisplayFallback` keep 文楷 first, for its
+  Medium master.
+
+### Added
+
+- `kWabHansKaiFamily`, `kWabHansKaiFallback` and `kWabHansMonoFallback`: the
+  chains as they were, 文楷 first, for Simplified Chinese. A Simplified line on
+  the default chain would mix the two faces character by character, since
+  正楷 has the forms the two scripts share and not the rest.
+- `WabTypographyScope(simplified: true)` applies the Simplified chain to a
+  subtree's theme and default text style.
+
+### Known
+
+- Components that name `kWabKaiFallback` themselves (banner, card, sidebar,
+  text, tag, notice, editorial banner) draw Simplified text on the default
+  chain, mixed. Until they take the chain from the scope, a Simplified app
+  should not rely on them for Chinese.
+
 ## 0.2.4
 
 ### Fixed
