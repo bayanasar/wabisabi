@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../materials/deckle_border.dart';
+import '../theme/typography.dart';
 import '../theme/wab_colors.dart';
 import '../theme/wab_theme.dart';
 import '../tokens/material.dart';
@@ -63,7 +64,7 @@ class WabStatusBadge extends StatelessWidget {
             fontSize: WabType.gloss,
             fontWeight: FontWeight.w600,
             height: 1,
-            fontFamilyFallback: kWabKaiFallback,
+            fontFamilyFallback: WabFonts.of(context).kaiFallback,
           ),
         ),
       ),

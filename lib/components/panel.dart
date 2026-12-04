@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../materials/paper_lift.dart';
 import '../materials/surface.dart';
+import '../theme/typography.dart';
 import '../theme/wab_theme.dart';
 import '../tokens/material.dart';
 import '../theme/type_scale.dart';
@@ -41,7 +42,7 @@ class WabPanel extends StatelessWidget {
                   fontSize: WabType.label,
                   fontWeight: FontWeight.w600,
                   letterSpacing: .5,
-                  fontFamilyFallback: kWabKaiFallback,
+                  fontFamilyFallback: WabFonts.of(context).kaiFallback,
                 ),
               ),
             ),
@@ -60,7 +61,7 @@ class WabPanel extends StatelessWidget {
               TextStyle(
                 color: wab.textColor,
                 fontSize: WabType.body,
-                fontFamilyFallback: kWabKaiFallback,
+                fontFamilyFallback: WabFonts.of(context).kaiFallback,
                 decoration: TextDecoration.none,
               ),
           child: expand ? Expanded(child: child) : child,

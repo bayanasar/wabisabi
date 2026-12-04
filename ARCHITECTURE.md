@@ -113,8 +113,11 @@ thins out on a screen, and muted ink makes it worse, so the two rungs under
   全字庫正楷體 cut to Big5's hanzi (~19 MB of the ~35 MB uncut): what the cut
   leaves out falls to the uncut WabKai, never to the system. Simplified text
   takes chains that start at WabKai, because 正楷 would draw only the
-  characters the two scripts share and leave a mixed line.
-  `tool/build_fonts.sh` regenerates all of them. This is ~50 MB in git and in
+  characters the two scripts share and leave a mixed line. No component
+  names a chain: each takes its own from `WabFonts.of(context)`, which
+  `WabTypographyScope` sets, so a Simplified subtree is one face throughout.
+  `tool/build_fonts.sh` regenerates all of them; 全字庫正楷體 comes from an
+  unversioned URL, so the script pins its archive by sha256. This is ~50 MB in git and in
   every app bundle — a real cost, accepted knowingly, worth revisiting for web
   targets.
 

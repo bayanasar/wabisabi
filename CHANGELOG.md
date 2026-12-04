@@ -16,6 +16,12 @@
   - It adds about 19 MB of font data to every app.
 - `kWabDisplayFamily` and `kWabDisplayFallback` keep 文楷 first, for its
   Medium master.
+- The kit's components take their chains from `WabFonts.of(context)` instead
+  of naming the constants, so below `WabTypographyScope(simplified: true)`
+  their Chinese is drawn in 文楷 throughout, not mixed with 正楷.
+- `tool/build_fonts.sh` pins 全字庫正楷體's archive, served at an unversioned
+  URL, by its sha256, and stops on any other; `OFL-TWKai.txt` records the
+  font's version and the archive's hash.
 
 ### Added
 
@@ -25,13 +31,12 @@
   正楷 has the forms the two scripts share and not the rest.
 - `WabTypographyScope(simplified: true)` applies the Simplified chain to a
   subtree's theme and default text style.
-
-### Known
-
-- Components that name `kWabKaiFallback` themselves (banner, card, sidebar,
-  text, tag, notice, editorial banner) draw Simplified text on the default
-  chain, mixed. Until they take the chain from the scope, a Simplified app
-  should not rely on them for Chinese.
+- `WabFonts`: the chains in force at a context. `WabFonts.of(context)` is
+  `WabFonts.simplified` below a Simplified scope and `WabFonts.standard`
+  elsewhere, with the Kai family and the Kai, mono and display fallbacks. A
+  consumer's own styles can take their faces from it the same way.
+- `kWabHansDisplayFallback`: the display chain, ending in the Simplified Kai
+  chain rather than the default one.
 
 ## 0.2.4
 

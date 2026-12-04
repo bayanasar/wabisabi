@@ -40,8 +40,8 @@ class WabVerticalTag extends StatelessWidget {
             textAlign: TextAlign.center,
             style: TextStyle(
               color: wab.textColor,
-              fontFamily: kWabKaiFamily,
-              fontFamilyFallback: kWabKaiFallback,
+              fontFamily: WabFonts.of(context).kaiFamily,
+              fontFamilyFallback: WabFonts.of(context).kaiFallback,
               fontSize: WabType.gloss,
               height: 1.15,
             ),

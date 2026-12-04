@@ -87,7 +87,23 @@ matters is enforced by scripts in `tool/`, not by prose.
 - #21 (masthead overflows at 390 px with 2.5x text) predates the fix: same 25 px
   overflow on `ee522b6d`.
 
+- In a Simplified scope the components draw Chinese in one face —
+  `test/scope_components_test.dart` pumps every component that sets a face of
+  its own under `WabTypographyScope(simplified: true)`, and no text it draws
+  names `WabZhengKai`; under the default scope some does. With
+  `WabVerticalTag` back on `kWabKaiFallback` it fails.
+- The pinned archive makes the committed 全字庫正楷體 — rebuilt on 2026-12-03
+  from `Fonts_Kai.zip` (sha256 `c602f151…`, published 2026-11-04, TW-Kai
+  Version 11510.1), its cut has the same characters, glyph outlines, names
+  and every other table as `WabZhengKai-Regular.ttf`, all but `head`, GSUB
+  and GPOS. The notice it writes is the committed one, plus the version and
+  hash.
+
 ## Not sealed
+
+- Why the rebuilt cut's GSUB and GPOS differ in their bytes from the
+  committed ones — not looked into; the fontTools used on 2026-12-03 may not
+  be the one #51's build used.
 
 - Batched fills on Impeller where dots touch — the phone was measured only at
   the app's default density, where gaps are over a device pixel. Below that,
@@ -168,6 +184,11 @@ matters is enforced by scripts in `tool/`, not by prose.
   metrics; that is the price of drawing the glyphs at all (review 781).
 
 ## Open
+
+- From review 1286 on #51, still open: the Big5 cut leaves out Traditional
+  forms consumers write (裏, 峯, 啓, 羣 and others), which fall to 文楷 inside
+  a 正楷 line; and a web build downloads every bundled face, about 48 MB in
+  the catalogue, before its first frame.
 
 - #23 one lift, dark theme as lamplight; #24 containers catalogue cell — on
   main; the issues are still open.

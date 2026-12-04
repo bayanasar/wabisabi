@@ -34,7 +34,7 @@ class WabSealText extends StatelessWidget {
     final effectiveSize = fontSize < 24 ? 24.0 : fontSize;
     final base = TextStyle(
       fontFamily: kWabDisplayFamily,
-      fontFamilyFallback: kWabKaiFallback,
+      fontFamilyFallback: WabFonts.of(context).kaiFallback,
       fontSize: effectiveSize,
       fontWeight: FontWeight.w500,
       height: .92,

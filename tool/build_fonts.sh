@@ -25,6 +25,11 @@ WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 
 WENKAI_VER=v1.522
+# 全字庫正楷體 comes from an unversioned URL, so the archive is pinned by its
+# hash: the one published 2026-11-04, whose TW-Kai.ttf is Version 11510.1.
+# A different archive stops the build. Look at the new font and its notice
+# before taking it, then update the hash.
+TWKAI_ZIP_SHA256=c602f1518f496252184ffd38f3cc8dc0a2d50fef4815e9340edda71dd501920f
 WENKAI=https://github.com/lxgw/LxgwWenKaiTC/releases/download/$WENKAI_VER
 GF=https://github.com/google/fonts/raw/main
 
@@ -36,20 +41,29 @@ curl -sL -o "$WORK/JetBrainsMono-var.ttf"  "$GF/ofl/jetbrainsmono/JetBrainsMono%
 curl -sL -o "$OUT/OFL-JetBrainsMono.txt"   "$GF/ofl/jetbrainsmono/OFL.txt"
 
 curl -sL -o "$WORK/Fonts_Kai.zip"          "https://data.cns11643.gov.tw/opendata/Fonts_Kai.zip"
+actual=$(python -c 'import hashlib, sys; print(hashlib.sha256(open(sys.argv[1], "rb").read()).hexdigest())' "$WORK/Fonts_Kai.zip")
+if [ "$actual" != "$TWKAI_ZIP_SHA256" ]; then
+  echo "Fonts_Kai.zip is not the pinned archive (sha256 $actual); see TWKAI_ZIP_SHA256" >&2
+  exit 1
+fi
 
 echo "== cut 全字庫正楷體 to Big5 =="
 unzip -q -o "$WORK/Fonts_Kai.zip" TW-Kai.ttf -d "$WORK"
 python - "$WORK/TW-Kai.ttf" "$OUT/WabZhengKai-Regular.ttf" "$OUT/OFL-TWKai.txt" \
-  "$OUT/OFL-LXGWWenKaiTC.txt" <<'PY'
+  "$OUT/OFL-LXGWWenKaiTC.txt" "$TWKAI_ZIP_SHA256" <<'PY'
 import sys
 from fontTools import subset
 from fontTools.ttLib import TTFont
 
-src, out, licence, ofl_from = sys.argv[1:]
+src, out, licence, ofl_from, archive_sha = sys.argv[1:]
 font = TTFont(src)
 cmap = font.getBestCmap()
-notice = next(r.toUnicode() for r in font['name'].names
-              if r.nameID == 0 and r.platformID == 3 and r.langID == 0x409)
+def english(name_id):
+    return next(r.toUnicode() for r in font['name'].names
+                if r.nameID == name_id and r.platformID == 3
+                and r.langID == 0x409)
+notice = english(0)
+version = english(5)
 
 def han(c):
     return 0x3400 <= c <= 0x9FFF or 0xF900 <= c <= 0xFAFF
@@ -96,9 +110,11 @@ body = body[body.index('--------------------------------------------------------
 with open(licence, 'w', encoding='utf-8') as f:
     f.write(notice.strip() + '\n\n'
             'WabZhengKai is a subset of TW-Kai (全字庫正楷體), renamed, made by\n'
-            "wabisabi's tool/build_fonts.sh. Of the two licences the notice\n"
-            'offers, wabisabi takes the SIL Open Font License, Version 1.1.\n'
-            'This license is copied below, and is also available with a FAQ at:\n'
+            "wabisabi's tool/build_fonts.sh from TW-Kai.ttf, " + version + ',\n'
+            'in Fonts_Kai.zip (sha256 ' + archive_sha + ').\n'
+            'Of the two licences the notice offers, wabisabi takes the SIL Open\n'
+            'Font License, Version 1.1. This license is copied below, and is\n'
+            'also available with a FAQ at:\n'
             'https://openfontlicense.org\n\n\n' + body)
 print(f'WabZhengKai: {len(keep)} characters')
 PY

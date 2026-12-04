@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../theme/typography.dart';
 import '../theme/wab_theme.dart';
 import '../tokens/spacing.dart';
 import '../theme/type_scale.dart';
@@ -78,7 +79,7 @@ class WabProfileHeader extends StatelessWidget {
                 color: wab.textColor,
                 fontSize: WabType.label,
                 fontWeight: FontWeight.w700,
-                fontFamilyFallback: kWabKaiFallback,
+                fontFamilyFallback: WabFonts.of(context).kaiFallback,
               ),
             ),
             if (subtitle != null)
@@ -87,7 +88,7 @@ class WabProfileHeader extends StatelessWidget {
                 style: TextStyle(
                   color: wab.textColor.withValues(alpha: 0.6),
                   fontSize: WabType.gloss,
-                  fontFamilyFallback: kWabKaiFallback,
+                  fontFamilyFallback: WabFonts.of(context).kaiFallback,
                 ),
               ),
           ],
@@ -137,7 +138,7 @@ class WabNavItem extends StatelessWidget {
                 color: wab.textColor,
                 fontSize: WabType.label,
                 fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                fontFamilyFallback: kWabKaiFallback,
+                fontFamilyFallback: WabFonts.of(context).kaiFallback,
               ),
             ),
           ),

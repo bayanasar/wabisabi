@@ -1,9 +1,11 @@
 (c)2026 Ministry of Digital Affairs. You can use any of the following terms as needed. 1. Open Government Data License, version 1.0(https://data.gov.tw/en/license). 2. the SIL Open Font License, version 1.1. (https://scripts.sil.org/OFL)
 
 WabZhengKai is a subset of TW-Kai (全字庫正楷體), renamed, made by
-wabisabi's tool/build_fonts.sh. Of the two licences the notice
-offers, wabisabi takes the SIL Open Font License, Version 1.1.
-This license is copied below, and is also available with a FAQ at:
+wabisabi's tool/build_fonts.sh from TW-Kai.ttf, Version 11510.1,
+in Fonts_Kai.zip (sha256 c602f1518f496252184ffd38f3cc8dc0a2d50fef4815e9340edda71dd501920f).
+Of the two licences the notice offers, wabisabi takes the SIL Open
+Font License, Version 1.1. This license is copied below, and is
+also available with a FAQ at:
 https://openfontlicense.org
 
 

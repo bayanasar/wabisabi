@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../materials/rule_frame.dart';
+import '../theme/typography.dart';
 import '../theme/wab_colors.dart';
 import '../theme/wab_theme.dart';
 import '../tokens/spacing.dart';
@@ -68,7 +69,7 @@ class WabMultilineField extends StatelessWidget {
         onChanged: onChanged,
         style: TextStyle(
           color: WabTheme.of(context).textColor,
-          fontFamilyFallback: kWabKaiFallback,
+          fontFamilyFallback: WabFonts.of(context).kaiFallback,
         ),
         decoration: wabInputDecoration(
           context,
@@ -359,7 +360,7 @@ class WabDropdown<T> extends StatelessWidget {
       dropdownColor: wab.surfaceColor,
       style: TextStyle(
         color: wab.textColor,
-        fontFamilyFallback: kWabKaiFallback,
+        fontFamilyFallback: WabFonts.of(context).kaiFallback,
       ),
       decoration: wabInputDecoration(context, hintText: hintText),
     );

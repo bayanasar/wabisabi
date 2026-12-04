@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../theme/typography.dart';
 import '../theme/wab_colors.dart';
 import '../theme/lift.dart';
 import '../theme/wab_theme.dart';
@@ -84,43 +85,43 @@ class _WabButtonState extends State<WabButton> {
           color: wab.textColor,
           fontWeight: FontWeight.w600,
           letterSpacing: 2,
-          fontFamilyFallback: kWabKaiFallback,
+          fontFamilyFallback: WabFonts.of(context).kaiFallback,
         ),
       WabMaterialKind.wood => TextStyle(
           color: dark ? wab.textColor : WAB_TEXTURE_WOOD_TEXT_LIGHT,
           fontWeight: FontWeight.w600,
           letterSpacing: 2,
-          fontFamilyFallback: kWabKaiFallback,
+          fontFamilyFallback: WabFonts.of(context).kaiFallback,
         ),
-      WabMaterialKind.cloth => const TextStyle(
+      WabMaterialKind.cloth => TextStyle(
           color: WAB_SEAL_TEXT,
           fontWeight: FontWeight.w600,
           letterSpacing: 3,
-          fontFamilyFallback: kWabKaiFallback,
+          fontFamilyFallback: WabFonts.of(context).kaiFallback,
         ),
-      WabMaterialKind.seal => const TextStyle(
+      WabMaterialKind.seal => TextStyle(
           color: WAB_SEAL_TEXT,
           fontWeight: FontWeight.w600,
           letterSpacing: 3,
-          fontFamilyFallback: kWabDisplayFallback,
+          fontFamilyFallback: WabFonts.of(context).displayFallback,
         ),
       WabMaterialKind.jade => TextStyle(
           color: dark ? wab.textColor : WAB_TEXTURE_JADE_TEXT_LIGHT,
           fontWeight: FontWeight.w600,
           letterSpacing: 2,
-          fontFamilyFallback: kWabKaiFallback,
+          fontFamilyFallback: WabFonts.of(context).kaiFallback,
         ),
-      WabMaterialKind.baiwen => const TextStyle(
+      WabMaterialKind.baiwen => TextStyle(
           color: WAB_SEAL_TEXT,
           fontWeight: FontWeight.w600,
           letterSpacing: 3,
-          fontFamilyFallback: kWabDisplayFallback,
+          fontFamilyFallback: WabFonts.of(context).displayFallback,
         ),
       WabMaterialKind.zhuwen => TextStyle(
           color: wab.sealColor,
           fontWeight: FontWeight.w600,
           letterSpacing: 3,
-          fontFamilyFallback: kWabDisplayFallback,
+          fontFamilyFallback: WabFonts.of(context).displayFallback,
         ),
     };
 
@@ -442,7 +443,7 @@ class WabTextButton extends StatelessWidget {
               color: wab.textColor,
               fontSize: WabType.body,
               letterSpacing: 2,
-              fontFamilyFallback: kWabKaiFallback,
+              fontFamilyFallback: WabFonts.of(context).kaiFallback,
               decoration: TextDecoration.none,
             ),
             textAlign: TextAlign.center,

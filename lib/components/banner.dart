@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../theme/typography.dart';
 import '../theme/wab_theme.dart';
 import '../theme/type_scale.dart';
 
@@ -71,7 +72,7 @@ class WabBanner extends StatelessWidget {
                         fontSize: WabType.title,
                         fontWeight: FontWeight.w700,
                         letterSpacing: 0.5,
-                        fontFamilyFallback: kWabKaiFallback,
+                        fontFamilyFallback: WabFonts.of(context).kaiFallback,
                       ),
                     ),
                     if (seal != null) ...[const SizedBox(width: 8), seal!],
@@ -84,7 +85,7 @@ class WabBanner extends StatelessWidget {
                       color: wab.mutedColor,
                       fontSize: WabType.gloss,
                       letterSpacing: 2,
-                      fontFamilyFallback: kWabKaiFallback,
+                      fontFamilyFallback: WabFonts.of(context).kaiFallback,
                     ),
                   ),
               ],

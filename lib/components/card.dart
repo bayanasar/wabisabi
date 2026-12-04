@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../materials/paper_lift.dart';
 import '../materials/surface.dart';
+import '../theme/typography.dart';
 import '../theme/wab_theme.dart';
 import '../tokens/material.dart';
 import 'button.dart';
@@ -49,7 +50,7 @@ class WabCollectionCard extends StatelessWidget {
                   color: wab.textColor,
                   fontSize: WabType.body,
                   fontWeight: FontWeight.w600,
-                  fontFamilyFallback: kWabKaiFallback,
+                  fontFamilyFallback: WabFonts.of(context).kaiFallback,
                 ),
               ),
               const SizedBox(height: 6),
@@ -73,7 +74,7 @@ class WabCollectionCard extends StatelessWidget {
                     color: wab.mutedColor,
                     fontSize: WabType.gloss,
                     height: 1.35,
-                    fontFamilyFallback: kWabKaiFallback,
+                    fontFamilyFallback: WabFonts.of(context).kaiFallback,
                   ),
                 ),
               ),

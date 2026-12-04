@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/cupertino.dart';
 import 'wab_widget.dart';
+import '../theme/typography.dart';
 import '../theme/wab_colors.dart';
 import '../theme/wab_theme.dart';
 import '../tokens/material.dart';
@@ -64,7 +65,7 @@ class WabScaffold extends WabWidget {
         TextStyle(
           color: WabTheme.of(context).textColor,
           fontSize: WabType.body,
-          fontFamilyFallback: kWabKaiFallback,
+          fontFamilyFallback: WabFonts.of(context).kaiFallback,
           decoration: TextDecoration.none,
         );
     return Material(

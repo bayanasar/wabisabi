@@ -146,9 +146,12 @@ Widget goldenTypographySection(BuildContext context) {
               TextSpan(children: [
                 TextSpan(
                   text: '永',
+                  // The chains in force here, as a consumer's own style
+                  // takes them: a Simplified scope would swap them.
                   style: TextStyle(
                     color: wab.textColor,
-                    fontFamily: kWabKaiFamily,
+                    fontFamily: WabFonts.of(context).kaiFamily,
+                    fontFamilyFallback: WabFonts.of(context).kaiFallback,
                     fontSize: rung.$2,
                     height: 1,
                   ),

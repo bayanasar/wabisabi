@@ -6,6 +6,7 @@ import 'form.dart';
 import 'wab_utils.dart';
 import 'wab_widget.dart';
 import '../materials/rule_frame.dart';
+import '../theme/typography.dart';
 import '../theme/wab_colors.dart';
 import '../theme/wab_theme.dart';
 import '../theme/type_scale.dart';
@@ -34,7 +35,7 @@ class WabWarningText extends StatelessWidget {
         style: TextStyle(
           color: WabTheme.of(context).sealColor,
           fontSize: WabType.label,
-          fontFamilyFallback: kWabKaiFallback,
+          fontFamilyFallback: WabFonts.of(context).kaiFallback,
         ),
       );
 }

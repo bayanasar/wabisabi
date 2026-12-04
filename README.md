@@ -62,6 +62,8 @@ The package bundles its own faces so consumers never depend on a system font:
   draws Latin, digits, Simplified forms and any rarer character, and it leads
   the Simplified chains (`kWabHansKaiFallback`, `kWabHansMonoFallback`,
   `WabTypographyScope(simplified: true)`), so a Simplified line is one face.
+  The kit's components take their chains from `WabFonts.of(context)`, so they
+  follow the scope; a consumer's own styles can do the same.
 - **WabMono** — [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono),
   static 400/500 instances. It has no CJK; `kWabMonoFallback` puts WabKai
   next, so Chinese in a monospace label is drawn in WabKai too.

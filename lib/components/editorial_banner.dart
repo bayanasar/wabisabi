@@ -60,9 +60,9 @@ class WabEditorialBanner extends StatelessWidget {
               children: [
                 Text(
                   brand,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: kWabDisplayFamily,
-                    fontFamilyFallback: kWabDisplayFallback,
+                    fontFamilyFallback: WabFonts.of(context).displayFallback,
                     fontSize: WabType.brand,
                     fontWeight: FontWeight.w500,
                     letterSpacing: 7,
@@ -104,9 +104,10 @@ class WabEditorialBanner extends StatelessWidget {
                             child: Text(
                               title,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontFamily: kWabDisplayFamily,
-                                fontFamilyFallback: kWabDisplayFallback,
+                                fontFamilyFallback:
+                                    WabFonts.of(context).displayFallback,
                                 fontSize: WabType.label,
                                 fontWeight: FontWeight.w500,
                                 letterSpacing: 2.5,
@@ -142,9 +143,9 @@ class WabEditorialBanner extends StatelessWidget {
                     child: Text(
                       motto!,
                       textAlign: TextAlign.right,
-                      style: const TextStyle(
-                        fontFamily: kWabKaiFamily,
-                        fontFamilyFallback: kWabKaiFallback,
+                      style: TextStyle(
+                        fontFamily: WabFonts.of(context).kaiFamily,
+                        fontFamilyFallback: WabFonts.of(context).kaiFallback,
                         fontSize: WabType.gloss,
                         letterSpacing: 1.6,
                       ).copyWith(color: wab.mutedColor),

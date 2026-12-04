@@ -43,6 +43,16 @@ const List<String> kWabDisplayFallback = [
   ...kWabKaiFallback,
 ];
 
+/// Display chain for Simplified Chinese: as [kWabDisplayFallback], ending in
+/// [kWabHansKaiFallback] rather than the default chain.
+const List<String> kWabHansDisplayFallback = [
+  'packages/wabisabi/WabKai',
+  'Xingkai SC',
+  'STXingkai',
+  'HanziPen SC',
+  ...kWabHansKaiFallback,
+];
+
 /// Monospace fallback chain — for code and English labels. First entry is
 /// the bundled JetBrains Mono (pubspec family `WabMono`). It has no CJK, so
 /// the kit's Kai comes next, as in [kWabKaiFallback]: a Chinese word in a

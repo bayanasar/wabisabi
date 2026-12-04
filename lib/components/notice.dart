@@ -54,8 +54,8 @@ class WabNotice extends StatelessWidget {
                       title,
                       style: TextStyle(
                         color: wab.textColor,
-                        fontFamily: kWabKaiFamily,
-                        fontFamilyFallback: kWabKaiFallback,
+                        fontFamily: WabFonts.of(context).kaiFamily,
+                        fontFamilyFallback: WabFonts.of(context).kaiFallback,
                         fontSize: WabType.body,
                         fontWeight: FontWeight.w500,
                       ),
@@ -66,8 +66,8 @@ class WabNotice extends StatelessWidget {
                         message!,
                         style: TextStyle(
                           color: wab.mutedColor,
-                          fontFamily: kWabKaiFamily,
-                          fontFamilyFallback: kWabKaiFallback,
+                          fontFamily: WabFonts.of(context).kaiFamily,
+                          fontFamilyFallback: WabFonts.of(context).kaiFallback,
                           fontSize: WabType.gloss,
                         ),
                       ),
