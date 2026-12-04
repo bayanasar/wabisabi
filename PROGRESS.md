@@ -1,9 +1,9 @@
 # PROGRESS — wabisabi
 
 <!-- progress -->
-updated: 2026-11-19
+updated: 2026-12-04
 owner: bayanasar
-stage: 0.2.4 — Chinese in monospace text is drawn in the bundled Kai, not in whatever face the system has
+stage: 0.3.0 — Traditional Chinese is drawn in 全字庫正楷體, with 文楷 behind it; below a Simplified scope the components keep to 文楷
 <!-- /progress -->
 
 ## What this is
@@ -17,12 +17,15 @@ matters is enforced by scripts in `tool/`, not by prose.
 
 - Forge CI runs the whole gate, release APK included, on the `linux-docker`
   runner — `16392f6`, tagged `0.2.4`: run 72 (pull request), run 73 (`main`
-  push) and run 74 (tag push) success.
-- Chinese in the monospace chain is drawn in WabKai —
-  `test/font_fallback_test.dart` loads both bundled faces and draws on a fixed
-  baseline at 32 px: 事 through `kWabMonoFallback` matches 事 in WabKai pixel
-  for pixel; `g` matches WabMono and differs from WabKai, so the faces did
-  load. With WabKai taken out of the chain it fails (pixel 8120: 0, not 77).
+  push) and run 74 (tag push) success; `f98244a` (#51): run 79 (pull request)
+  and run 80 (`main` push) success; `d529f1f` (#52): run 82 (pull request)
+  and run 83 (`main` push) success.
+- Chinese in the monospace chain is drawn in the bundled Kai —
+  `test/font_fallback_test.dart` loads 正楷 and 文楷 and draws on a fixed
+  baseline at 32 px: 事 through `kWabMonoFallback` matches 事 in 正楷 pixel for
+  pixel, and through `kWabHansMonoFallback` 事 in 文楷; `g` matches WabMono
+  and differs from 文楷, so the faces did load. With 正楷 taken out of the
+  mono chain it fails (pixel 8120: 77, not 0), rerun on 2026-12-04.
 - The same, in a consuming app, on all three targets against 0.2.4's commit —
   where 0.2.3 drew its mono Chinese as empty boxes on a Linux desktop with no
   CJK font (`fc-list :lang=zh` empty), in the system sans on a Pixel 9 Pro XL
@@ -64,11 +67,11 @@ matters is enforced by scripts in `tool/`, not by prose.
 - The grid does not mirror under right-to-left text — the same test file renders
   that 3×4 grid under `rtl` and under `ltr` at 3x: 0 differing pixels. With the
   painter flipped under RTL, the test fails.
-- Contract checks on the 0.2.4 branch — `flutter analyze` no issues;
-  `check_layering` 54 files, no cycles; `check_public_api` 211 names, 0
+- Contract checks on the 0.3.0 branch — `flutter analyze` no issues;
+  `check_layering` 54 files, no cycles; `check_public_api` 216 names, 0
   violations; `check_house_rules` 59 files clean; `export_tokens` leaves
   `web/quarto/` unchanged.
-- Tests on the 0.2.4 branch — `flutter test` 34 green (14 for the dot grid);
+- Tests on the 0.3.0 branch — `flutter test` 37 green (14 for the dot grid);
   `cd example && flutter test` 45 green (38 catalogue sweeps over 13 widths and
   5 text scales, 7 reading-floor widths).
 - The light theme was pixel-identical before and after the first lamplight pass
@@ -86,21 +89,25 @@ matters is enforced by scripts in `tool/`, not by prose.
   `ee522b6d`: `WabTheme.of` returns `0xFF007AFF` / `0xFFFFFFFF`.
 - #21 (masthead overflows at 390 px with 2.5x text) predates the fix: same 25 px
   overflow on `ee522b6d`.
-
 - In a Simplified scope the components draw Chinese in one face —
   `test/scope_components_test.dart` pumps every component that sets a face of
   its own under `WabTypographyScope(simplified: true)`, and no text it draws
   names `WabZhengKai`; under the default scope some does. With
   `WabVerticalTag` back on `kWabKaiFallback` it fails.
-- The pinned archive makes the committed 全字庫正楷體 — rebuilt on 2026-12-03
-  from `Fonts_Kai.zip` (sha256 `c602f151…`, published 2026-11-04, TW-Kai
-  Version 11510.1), its cut has the same characters, glyph outlines, names
-  and every other table as `WabZhengKai-Regular.ttf`, all but `head`, GSUB
-  and GPOS. The notice it writes is the committed one, plus the version and
-  hash.
+- The pinned archive gives the committed 全字庫正楷體 — the cut rebuilt on
+  2026-12-03 from `Fonts_Kai.zip` (sha256 `c602f151…`, published 2026-11-04,
+  TW-Kai Version 11510.1) has the same characters, glyph outlines and names
+  as `WabZhengKai-Regular.ttf`, and every other table but `head`, GSUB and
+  GPOS is the same. The notice it writes is the committed one, plus the
+  version and hash.
 
 ## Not sealed
 
+- 0.3.0 is not tagged — it waits for Bayanasar's explicit yes on its release
+  MR. Until then an app pinned to a tag draws Traditional Chinese in 文楷.
+- 正楷 in a consuming app — no app has been built against 0.3.0's faces, so
+  how 正楷 sits beside 文楷 and the Latin faces in an app's text, on a
+  phone, a Linux desktop or the web, has not been looked at.
 - Why the rebuilt cut's GSUB and GPOS differ in their bytes from the
   committed ones — not looked into; the fontTools used on 2026-12-03 may not
   be the one #51's build used.
