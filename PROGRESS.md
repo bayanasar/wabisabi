@@ -3,7 +3,7 @@
 <!-- progress -->
 updated: 2026-12-05
 owner: bayanasar
-stage: 0.3.0 — Traditional Chinese is drawn in 全字庫正楷體, with 文楷 behind it; below a Simplified scope the components keep to 文楷
+stage: 0.3.1 — Chinese is drawn in 全字庫正楷體, every hanzi it has in the BMP, with 文楷 behind it; below a Simplified scope the components keep to 文楷
 <!-- /progress -->
 
 ## What this is
@@ -20,7 +20,9 @@ matters is enforced by scripts in `tool/`, not by prose.
   push) and run 74 (tag push) success; `f98244a` (#51): run 79 (pull request)
   and run 80 (`main` push) success; `d529f1f` (#52): run 82 (pull request)
   and run 83 (`main` push) success; `aba7c3c` (#53), tagged `0.3.0`: run 85
-  (pull request), run 86 (tag push) and run 87 (`main` push) success.
+  (pull request), run 86 (tag push) and run 87 (`main` push) success; `c2252cf`
+  (#54): run 90 (branch push), run 91 (pull request) and run 92 (`main` push)
+  success.
 - Chinese in the monospace chain is drawn in the bundled Kai —
   `test/font_fallback_test.dart` loads 正楷 and 文楷 and draws on a fixed
   baseline at 32 px: 事 through `kWabMonoFallback` matches 事 in 正楷 pixel for
@@ -68,11 +70,11 @@ matters is enforced by scripts in `tool/`, not by prose.
 - The grid does not mirror under right-to-left text — the same test file renders
   that 3×4 grid under `rtl` and under `ltr` at 3x: 0 differing pixels. With the
   painter flipped under RTL, the test fails.
-- Contract checks on the 0.3.0 branch — `flutter analyze` no issues;
+- Contract checks on the 0.3.1 branch — `flutter analyze` no issues;
   `check_layering` 54 files, no cycles; `check_public_api` 216 names, 0
   violations; `check_house_rules` 59 files clean; `export_tokens` leaves
   `web/quarto/` unchanged.
-- Tests on the 0.3.0 branch — `flutter test` 37 green (14 for the dot grid);
+- Tests on the 0.3.1 branch — `flutter test` 37 green (14 for the dot grid);
   `cd example && flutter test` 45 green (38 catalogue sweeps over 13 widths and
   5 text scales, 7 reading-floor widths).
 - The light theme was pixel-identical before and after the first lamplight pass
@@ -104,11 +106,14 @@ matters is enforced by scripts in `tool/`, not by prose.
 
 ## Not sealed
 
+- 0.3.1 is not tagged — it waits for Bayanasar's explicit yes on its release
+  PR. Until then an app pinned to a tag draws 裏, 峯, 寃 and the other forms
+  Big5 leaves out in 文楷.
 - 正楷 in a consuming app on a device — fey builds against 0.3.0 (fey #94,
-  under review) and was looked at only in renders: a flutter test with the
-  real faces at 390, 860, 1000 and 1400 px, in English, Traditional and
-  Simplified. On a phone, a Linux desktop or the web it has not been looked
-  at.
+  merged at 8e8ed5c) and has been looked at on one Android e-ink device, a
+  Note Air 5C, in Traditional and Simplified (fey #94, comment 17924); that
+  is where 裏 in 文楷 was found. 裏 and 寃 under this cut, and a phone, a
+  Linux desktop and the web, have not been looked at.
 - Why the rebuilt cut's GSUB and GPOS differ in their bytes from the
   committed ones — not looked into; the fontTools used on 2026-12-03 may not
   be the one #51's build used.
