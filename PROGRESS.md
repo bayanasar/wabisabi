@@ -1,7 +1,7 @@
 # PROGRESS — wabisabi
 
 <!-- progress -->
-updated: 2026-12-04
+updated: 2026-12-05
 owner: bayanasar
 stage: 0.3.0 — Traditional Chinese is drawn in 全字庫正楷體, with 文楷 behind it; below a Simplified scope the components keep to 文楷
 <!-- /progress -->
@@ -19,7 +19,8 @@ matters is enforced by scripts in `tool/`, not by prose.
   runner — `16392f6`, tagged `0.2.4`: run 72 (pull request), run 73 (`main`
   push) and run 74 (tag push) success; `f98244a` (#51): run 79 (pull request)
   and run 80 (`main` push) success; `d529f1f` (#52): run 82 (pull request)
-  and run 83 (`main` push) success.
+  and run 83 (`main` push) success; `aba7c3c` (#53), tagged `0.3.0`: run 85
+  (pull request), run 86 (tag push) and run 87 (`main` push) success.
 - Chinese in the monospace chain is drawn in the bundled Kai —
   `test/font_fallback_test.dart` loads 正楷 and 文楷 and draws on a fixed
   baseline at 32 px: 事 through `kWabMonoFallback` matches 事 in 正楷 pixel for
@@ -103,11 +104,11 @@ matters is enforced by scripts in `tool/`, not by prose.
 
 ## Not sealed
 
-- 0.3.0 is not tagged — it waits for Bayanasar's explicit yes on its release
-  MR. Until then an app pinned to a tag draws Traditional Chinese in 文楷.
-- 正楷 in a consuming app — no app has been built against 0.3.0's faces, so
-  how 正楷 sits beside 文楷 and the Latin faces in an app's text, on a
-  phone, a Linux desktop or the web, has not been looked at.
+- 正楷 in a consuming app on a device — fey builds against 0.3.0 (fey #94,
+  under review) and was looked at only in renders: a flutter test with the
+  real faces at 390, 860, 1000 and 1400 px, in English, Traditional and
+  Simplified. On a phone, a Linux desktop or the web it has not been looked
+  at.
 - Why the rebuilt cut's GSUB and GPOS differ in their bytes from the
   committed ones — not looked into; the fontTools used on 2026-12-03 may not
   be the one #51's build used.
