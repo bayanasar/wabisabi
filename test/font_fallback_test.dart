@@ -98,6 +98,9 @@ void main() {
       expect(await _pixels('事', kai), await _pixels('事', zhengKai));
       expect(await _pixels('从', kai), await _pixels('从', wenKai));
       expect(await _pixels('g', kai), await _pixels('g', wenKai));
+      // Big5 as Windows has it (cp950) writes 裏 beside 裡: both are 正楷's.
+      expect(await _pixels('裏', kai), await _pixels('裏', zhengKai));
+      expect(await _pixels('裏', kai), isNot(await _pixels('裏', wenKai)));
 
       // The Simplified chain: 文楷 throughout.
       expect(await _pixels('事', hans), await _pixels('事', wenKai));

@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- `WabZhengKai` is cut to Big5's hanzi as Windows has them (cp950), not
+  strict Big5. That adds seven: 墻 嫺 恒 碁 粧 裏 銹. So 裏, which Traditional
+  text writes as often as 裡, is drawn in 正楷 like its neighbours, not in 文楷
+  inside a 正楷 line. The font grows by 7 KB.
+
 ## 0.3.0
 
 ### Changed

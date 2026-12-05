@@ -55,8 +55,9 @@ checked, by `tool/check_layering.dart` and `tool/check_public_api.dart` in CI.
 The package bundles its own faces so consumers never depend on a system font:
 
 - **WabZhengKai** — 全字庫正楷體 ([TW-Kai](https://data.gov.tw/dataset/5961)),
-  the default face. Cut to Big5's hanzi and CJK punctuation, with no Latin,
-  so it draws Traditional Chinese and nothing else.
+  the default face. Cut to Big5's hanzi (as Windows has them, cp950) and CJK
+  punctuation, with no Latin, so it draws Traditional Chinese and nothing
+  else.
 - **WabKai** — [LXGW WenKai TC](https://github.com/lxgw/LxgwWenKaiTC) (霞鶩文楷 TC),
   繁簡全覆蓋, Regular and Medium. It follows WabZhengKai in every chain, so it
   draws Latin, digits, Simplified forms and any rarer character, and it leads

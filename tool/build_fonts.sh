@@ -5,9 +5,10 @@
 #   WabZhengKai-Regular.ttf
 #                        全字庫正楷體 (TW-Kai, Ministry of Digital Affairs) —
 #                        the default face for Traditional Chinese, cut to the
-#                        Big5 hanzi plus CJK punctuation, full-width forms and
-#                        bopomofo. No Latin: letters and digits come from
-#                        WabKai. Chosen under its SIL OFL 1.1 option.
+#                        Big5 hanzi as Windows has them (cp950), plus CJK
+#                        punctuation, full-width forms and bopomofo. No
+#                        Latin: letters and digits come from WabKai. Chosen
+#                        under its SIL OFL 1.1 option.
 #   WabKai-Regular.ttf   LXGW WenKai TC Regular (霞鶩文楷) — 繁簡全覆蓋,
 #                        WabZhengKai's fallback, and the face for Simplified
 #                        Chinese and Latin (SIL OFL 1.1)
@@ -68,14 +69,15 @@ version = english(5)
 def han(c):
     return 0x3400 <= c <= 0x9FFF or 0xF900 <= c <= 0xFAFF
 
-# Big5's hanzi: Traditional Chinese as Taiwan writes it, 13,000-odd
-# characters. The rest of the BMP's 27,000 would double the size for
+# Big5's hanzi as Windows has them (cp950): Traditional Chinese as Taiwan
+# writes it, 13,000-odd characters. cp950 adds seven to strict Big5, among
+# them 裏 beside 裡. The rest of the BMP's 27,000 would double the size for
 # characters WabKai draws anyway.
 big5 = set()
 for hi in range(0x81, 0xFF):
     for lo in [*range(0x40, 0x7F), *range(0xA1, 0xFF)]:
         try:
-            big5.update(ord(ch) for ch in bytes([hi, lo]).decode('big5'))
+            big5.update(ord(ch) for ch in bytes([hi, lo]).decode('cp950'))
         except UnicodeDecodeError:
             pass
 # CJK punctuation and symbols, bopomofo, enclosed CJK, vertical and
