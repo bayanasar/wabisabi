@@ -7,9 +7,10 @@ import 'wab_theme.dart';
 /// platform fonts when the system default already covers the character.
 ///
 /// [kWabKaiFamily] is the default: 全字庫正楷體 (`WabZhengKai`), which draws
-/// Traditional Chinese and leaves Latin and Simplified forms to its chain,
-/// [kWabKaiFallback]. For Simplified Chinese use [kWabHansKaiFamily] with
-/// [kWabHansKaiFallback], or a [WabTypographyScope] with `simplified: true`.
+/// every hanzi in the BMP and leaves Latin and the supplementary planes to
+/// its chain, [kWabKaiFallback]. For Simplified Chinese in 文楷 use
+/// [kWabHansKaiFamily] with [kWabHansKaiFallback], or a [WabTypographyScope]
+/// with `simplified: true`.
 const String kWabKaiFamily = 'packages/wabisabi/WabZhengKai';
 const String kWabHansKaiFamily = 'packages/wabisabi/WabKai';
 const String kWabDisplayFamily = 'packages/wabisabi/WabKai';

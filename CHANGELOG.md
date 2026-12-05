@@ -4,10 +4,15 @@
 
 ### Fixed
 
-- `WabZhengKai` is cut to Big5's hanzi as Windows has them (cp950), not
-  strict Big5. That adds seven: 墻 嫺 恒 碁 粧 裏 銹. So 裏, which Traditional
-  text writes as often as 裡, is drawn in 正楷 like its neighbours, not in 文楷
-  inside a 正楷 line. The font grows by 7 KB.
+- `WabZhengKai` keeps every hanzi 全字庫正楷體 has in the BMP, not only
+  Big5's. The Big5 cut left out forms Traditional text writes — 裏, 峯, 啓,
+  羣, and the old forms of almanac texts such as 寃, 徳, 歳, 衆, 説, 絶 — and
+  each was drawn in 文楷 inside a 正楷 line, heavier and rounder than its
+  neighbours. The font grows from 19.4 MB to 34.0 MB, about 15 MB more in
+  every app.
+- The cut has the Simplified forms too, so on the default chains a
+  Simplified line is now drawn in 正楷, not in 正楷 and 文楷 mixed. Below
+  `WabTypographyScope(simplified: true)` it is 文楷, as before.
 
 ## 0.3.0
 

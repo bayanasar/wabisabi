@@ -190,16 +190,18 @@ matters is enforced by scripts in `tool/`, not by prose.
   desktop with no CJK font, and in a network-fetched Noto on web. A mixed line
   can be a little taller than a Latin-only one, since it takes the larger
   metrics; that is the price of drawing the glyphs at all (review 781).
+- 2026-12-05 正楷 keeps every hanzi it has in the BMP, 34.0 MB against the
+  Big5 cut's 19.4 MB. Bayanasar chose it over a cut to cp950 (+7 KB, 裏
+  only), so Traditional forms and the almanac's old forms are 正楷 too
+  (「全部補上」).
 
 ## Open
 
-- From review 1286 on #51, still open: the cut leaves out Traditional forms
-  consumers write (峯, 啓, 羣, and the old forms of almanac texts such as 寃,
-  徳, 歳, 衆, 説, 絶), which fall to 文楷 inside a 正楷 line. 裏 is in since
-  the cut follows cp950, not strict Big5. Keeping every BMP hanzi 全字庫正楷體
-  has would cover them all, at 34.0 MB against 19.4 MB, measured 2026-12-05.
-  Also from that review: a web build downloads every bundled face, about
-  48 MB in the catalogue, before its first frame.
+- From review 1286 on #51, still open: a web build downloads every bundled
+  face before its first frame, now about 63 MB in the catalogue since 正楷
+  keeps every BMP hanzi (Bayanasar, 2026-12-05). The other point of that
+  review, Traditional forms the Big5 cut left out (裏, 峯, 啓, 羣), is closed
+  by the same change.
 
 - #23 one lift, dark theme as lamplight; #24 containers catalogue cell — on
   main; the issues are still open.

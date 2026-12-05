@@ -110,15 +110,15 @@ thins out on a screen, and muted ink makes it worse, so the two rungs under
 - **Fonts bundled at full charset, behind one cut face.** `assets/fonts/WabKai-*.ttf`
   is LXGW WenKai TC uncut, ~15 MB each, so 繁/簡 coverage never falls back to a
   system face. The default face in front of it, `WabZhengKai-Regular.ttf`, is
-  全字庫正楷體 cut to Big5's hanzi as Windows has them, cp950 (~19 MB of the
-  ~34 MB a cut to every BMP hanzi makes): what the cut leaves out falls to
-  the uncut WabKai, never to the system. Simplified text
-  takes chains that start at WabKai, because 正楷 would draw only the
-  characters the two scripts share and leave a mixed line. No component
+  全字庫正楷體 cut to its BMP hanzi (~34 MB; a cut to Big5's was ~19 MB but
+  left out forms Traditional text writes): what the cut leaves out falls to
+  the uncut WabKai, never to the system. The cut has Simplified forms too, so
+  a Simplified line on the default chain is one face; a Simplified app that
+  wants 文楷 takes the chains that start at WabKai. No component
   names a chain: each takes its own from `WabFonts.of(context)`, which
   `WabTypographyScope` sets, so a Simplified subtree is one face throughout.
   `tool/build_fonts.sh` regenerates all of them; 全字庫正楷體 comes from an
-  unversioned URL, so the script pins its archive by sha256. This is ~50 MB in git and in
+  unversioned URL, so the script pins its archive by sha256. This is ~65 MB in git and in
   every app bundle — a real cost, accepted knowingly, worth revisiting for web
   targets.
 

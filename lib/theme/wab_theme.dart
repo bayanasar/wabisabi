@@ -6,13 +6,12 @@ import 'type_scale.dart';
 
 /// Kai fallback chain — the face for all text, and the default. First entry
 /// is the bundled 全字庫正楷體 (TW-Kai, pubspec family `WabZhengKai`), cut to
-/// the Big5 hanzi and CJK punctuation, so Traditional Chinese is drawn in it.
-/// It has no Latin and no Simplified forms: those, and any rarer character,
-/// come from LXGW WenKai TC next (霞鶩文楷, family `WabKai`, 繁簡全覆蓋), so
-/// consumers need no system fonts at all. 正楷 — no 宋體, no 黑體.
+/// its hanzi in the BMP and CJK punctuation, so Chinese is drawn in it. It has
+/// no Latin and nothing past the BMP: those come from LXGW WenKai TC next
+/// (霞鶩文楷, family `WabKai`, 繁簡全覆蓋), so consumers need no system fonts
+/// at all. 正楷 — no 宋體, no 黑體.
 ///
-/// For Simplified Chinese use [kWabHansKaiFallback]: a Simplified line here
-/// would mix the two faces, character by character.
+/// For Simplified Chinese in 文楷 use [kWabHansKaiFallback].
 /// The system names below are pure last-resort fallbacks.
 const List<String> kWabKaiFallback = [
   'packages/wabisabi/WabZhengKai',

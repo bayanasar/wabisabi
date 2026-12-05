@@ -4,11 +4,11 @@
 # wabisabi bundles FULL charsets so consumers never depend on system fonts:
 #   WabZhengKai-Regular.ttf
 #                        全字庫正楷體 (TW-Kai, Ministry of Digital Affairs) —
-#                        the default face for Traditional Chinese, cut to the
-#                        Big5 hanzi as Windows has them (cp950), plus CJK
-#                        punctuation, full-width forms and bopomofo. No
-#                        Latin: letters and digits come from WabKai. Chosen
-#                        under its SIL OFL 1.1 option.
+#                        the default face for Traditional Chinese, cut to its
+#                        hanzi in the BMP, plus CJK punctuation, full-width
+#                        forms and bopomofo. No Latin: letters and digits
+#                        come from WabKai. Chosen under its SIL OFL 1.1
+#                        option.
 #   WabKai-Regular.ttf   LXGW WenKai TC Regular (霞鶩文楷) — 繁簡全覆蓋,
 #                        WabZhengKai's fallback, and the face for Simplified
 #                        Chinese and Latin (SIL OFL 1.1)
@@ -48,7 +48,7 @@ if [ "$actual" != "$TWKAI_ZIP_SHA256" ]; then
   exit 1
 fi
 
-echo "== cut 全字庫正楷體 to Big5 =="
+echo "== cut 全字庫正楷體 to its BMP hanzi =="
 unzip -q -o "$WORK/Fonts_Kai.zip" TW-Kai.ttf -d "$WORK"
 python - "$WORK/TW-Kai.ttf" "$OUT/WabZhengKai-Regular.ttf" "$OUT/OFL-TWKai.txt" \
   "$OUT/OFL-LXGWWenKaiTC.txt" "$TWKAI_ZIP_SHA256" <<'PY'
@@ -69,24 +69,16 @@ version = english(5)
 def han(c):
     return 0x3400 <= c <= 0x9FFF or 0xF900 <= c <= 0xFAFF
 
-# Big5's hanzi as Windows has them (cp950): Traditional Chinese as Taiwan
-# writes it, 13,000-odd characters. cp950 adds seven to strict Big5, among
-# them 裏 beside 裡. The rest of the BMP's 27,000 would double the size for
-# characters WabKai draws anyway.
-big5 = set()
-for hi in range(0x81, 0xFF):
-    for lo in [*range(0x40, 0x7F), *range(0xA1, 0xFF)]:
-        try:
-            big5.update(ord(ch) for ch in bytes([hi, lo]).decode('cp950'))
-        except UnicodeDecodeError:
-            pass
+# Every hanzi the font has in the BMP, 27,000-odd. A cut to Big5's 13,000
+# was half the size, but left out forms Traditional text writes: 裏, 峯, 啓,
+# 羣, and the old forms of almanac texts such as 寃, 徳, 歳, 衆, 説, 絶. Each
+# fell to 文楷 inside a 正楷 line.
 # CJK punctuation and symbols, bopomofo, enclosed CJK, vertical and
 # full-width forms. Nothing Latin, so a mixed line keeps one Latin face.
 blocks = [(0x2E80, 0x2FDF), (0x3000, 0x303F), (0x3100, 0x312F),
           (0x31A0, 0x31BF), (0x3200, 0x33FF), (0xFE30, 0xFE4F),
           (0xFF00, 0xFFEF)]
-keep = {c for c in cmap if (han(c) and c in big5)
-        or any(a <= c <= b for a, b in blocks)}
+keep = {c for c in cmap if han(c) or any(a <= c <= b for a, b in blocks)}
 
 options = subset.Options()
 options.layout_features = ['*']

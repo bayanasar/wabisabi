@@ -90,17 +90,21 @@ void main() {
         fontSize: 32,
       );
       expect(await _pixels('事', kaiChain), await _pixels('事', zhengKai));
-      expect(await _pixels('从', kaiChain), await _pixels('从', wenKai));
+      expect(await _pixels('𠮷', kaiChain), await _pixels('𠮷', wenKai));
       expect(await _pixels('事', hansChain), await _pixels('事', wenKai));
 
-      // The default chain: Traditional in 正楷; what 正楷 lacks, a
-      // Simplified form and Latin, in 文楷.
+      // The default chain: Chinese in 正楷, which has every hanzi in the
+      // BMP; what 正楷 lacks, Latin and the supplementary planes, in 文楷.
       expect(await _pixels('事', kai), await _pixels('事', zhengKai));
-      expect(await _pixels('从', kai), await _pixels('从', wenKai));
+      expect(await _pixels('从', kai), await _pixels('从', zhengKai));
+      expect(await _pixels('𠮷', kai), await _pixels('𠮷', wenKai));
       expect(await _pixels('g', kai), await _pixels('g', wenKai));
-      // Big5 as Windows has it (cp950) writes 裏 beside 裡: both are 正楷's.
-      expect(await _pixels('裏', kai), await _pixels('裏', zhengKai));
-      expect(await _pixels('裏', kai), isNot(await _pixels('裏', wenKai)));
+      // Forms Big5 leaves out are 正楷's too: 裏 beside 裡, 峯, and the
+      // almanac's 寃.
+      for (final form in ['裏', '峯', '寃']) {
+        expect(await _pixels(form, kai), await _pixels(form, zhengKai));
+        expect(await _pixels(form, kai), isNot(await _pixels(form, wenKai)));
+      }
 
       // The Simplified chain: 文楷 throughout.
       expect(await _pixels('事', hans), await _pixels('事', wenKai));
