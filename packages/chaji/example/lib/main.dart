@@ -32,7 +32,13 @@ Future<void> _writeFirstFrame() async {
     await Future<void>.delayed(const Duration(seconds: 2));
     final boundary =
         _page.currentContext!.findRenderObject()! as RenderRepaintBoundary;
-    final image = await boundary.toImage(pixelRatio: 2);
+    // The window's own ratio, so a phone's frame comes back at the phone's
+    // resolution. Not a number of our own: asking the Linux embedder for
+    // two where the window's is one drew the page twice, side by side —
+    // the capture lying about the layout rather than the layout being
+    // wrong.
+    final ratio = View.of(_page.currentContext!).devicePixelRatio;
+    final image = await boundary.toImage(pixelRatio: ratio);
     final data = await image.toByteData(format: ui.ImageByteFormat.png);
     image.dispose();
     final file = File(
@@ -96,8 +102,13 @@ class _Page extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 16),
+                // The width as well as the height: a column that only asks
+                // for the room it needs is put at the start of the page by
+                // the Column above, and a passage that runs right to left
+                // belongs at the other end.
                 const SizedBox(
                   height: 180,
+                  width: double.infinity,
                   child: ChajiText(_mixed, scrollable: true),
                 ),
               ],
