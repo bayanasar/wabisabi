@@ -3,7 +3,7 @@
 <!-- progress -->
 updated: 2026-12-05
 owner: bayanasar
-stage: 0.3.1 — Chinese is drawn in 全字庫正楷體, every hanzi it has in the BMP, with 文楷 behind it; below a Simplified scope the components keep to 文楷
+stage: 0.3.1 — Chinese is drawn in 全字庫正楷體, every hanzi it has in the BMP, with 文楷 behind it; below a Simplified scope the components keep to 文楷; packages/chaji sets text in vertical columns, read-only, as an optional package of its own (vertext #67)
 <!-- /progress -->
 
 ## What this is
@@ -104,8 +104,53 @@ matters is enforced by scripts in `tool/`, not by prose.
   GPOS is the same. The notice it writes is the committed one, plus the
   version and hash.
 
+- 茶几 sets Han, bichig and Latin in vertical columns — `packages/chaji`, a
+  package of its own so that an app which sets text horizontally depends on
+  the kit alone and ships no native library. vertext cuts every slot over FFI
+  and chaji measures and draws them: Han and the neutral characters upright
+  in their cell, a pause or quotation mark in the face's own vertical form, a
+  bracket, dash or ellipsis turned a quarter, a pair of marks in one cell, a
+  Latin word reading horizontally inside the column, and a bichig run turned
+  whole with its stem brought onto the column's centre. The column's
+  proportions are CLReq's and MLReq's, as ratios of the cell: the gap half a
+  cell, Latin at 14/18 and bichig at 15/18, a word space half a cell, the
+  stem shift 0.19 em. `flutter test` in the package: 15 tests on the kit's
+  own faces and the bundled Noto Sans Mongolian, loaded from disk because the
+  harness draws a blank face otherwise. The joining test renders the same run
+  twice, once with `init`/`medi`/`fina` off, and requires the two to differ —
+  with the features off the letters stand apart, which is the failure the
+  test exists to catch. Also checked: every kind's placement, that the text
+  of every box in order is the source (no U+FE10–U+FE4F substituted), that a
+  bichig run is never cut across a column, that a column neither opens on a
+  pause mark nor closes on an opening bracket (CLReq 6.1.1), that the
+  progression places the columns both ways, and that text vertext calls
+  horizontal is drawn horizontally. `tool/check_house_rules.dart` now reads
+  packages/ too: 66 files, and a planted `Colors.black` and literal font size
+  in the package are caught.
+
+  Looked at, not only measured: the example built for Linux desktop and run
+  on this machine draws 千字文 in columns with the bichig line beside it, and
+  the same example built for Android x86-64 and run on an emulator (API 36)
+  draws the same page on a phone's shape, with the native library reporting
+  0.6.0-dev in the title bar. The Android build needed a local override of
+  the vertext pin: the pin a reader resolves is the public mirror's commit,
+  whose build hook does not yet build for Android (vertext #171), and the run
+  used that branch's hook instead. Both runs wrote their own first frame —
+  neither machine has a screenshot tool.
+
 ## Not sealed
 
+- chaji on anything but this machine, and on Android only against an
+  unreleased binding. CI analyzes the package, runs its tests and builds its
+  example for Linux; the Android build of the example is not in CI at all —
+  the NDK is ~2.2GB on top of the SDK, and what the native library needs is
+  in vertext's own gate (vertext #171). Nobody has looked at it on a real
+  phone, on the web, or in the dark theme.
+- chaji's pin on vertext is a commit on the public mirror, not a release.
+  There is no vertext tag with the Dart binding's mobile targets in it yet;
+  when one is cut the pin moves to it.
+- No caret and no selection in a column — reading only. Editing wants
+  vertext's source map, which does not cross the FFI wire yet.
 - 0.3.1 is not tagged — it waits for Bayanasar's explicit yes on its release
   PR. Until then an app pinned to a tag draws 裏, 峯, 寃 and the other forms
   Big5 leaves out in 文楷.
@@ -135,6 +180,16 @@ matters is enforced by scripts in `tool/`, not by prose.
 
 ## Decisions
 
+- 2026-12-14 Vertical text is a separate package, `packages/chaji`, not a
+  component of the kit — the kit's whole contract is that it carries no
+  third-party runtime dependency, and vertical text carries two, one of them
+  a native library. An app that wants columns opts into both.
+- 2026-12-14 A mark that turns is turned by chaji, not left to the face's
+  `vert` feature — measured, the kit's default face 正楷 registers `vert`
+  where the shaper does not reach it, and every bracket stood upright in its
+  column. 文楷 behind it does carry the forms. The pause and quotation marks
+  still take the face's form, which is where their regional placement comes
+  from: a Taiwan face centres a 、 in its frame, a Mainland face corners it.
 - 2026-09-12 Contract lives in `tool/` scripts run in CI — because the previous
   prose rules drifted from the code unnoticed.
 - 2026-09-13 `WabType.gloss` (11.93) is the reading floor; `annotation` and

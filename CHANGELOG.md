@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- `packages/chaji` — 茶几, an optional vertical-text theme, as a package of
+  its own. Han upright in columns, bichig joined and turned as one run,
+  punctuation in the form the face gives it, with vertext deciding every
+  slot. The kit itself is unchanged and still carries no runtime dependency:
+  an app that wants columns adds the package and the native library that
+  comes with it, and an app that does not pays nothing.
+
 ## 0.3.1
 
 ### Fixed

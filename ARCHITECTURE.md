@@ -46,6 +46,20 @@ That is why `materials/` sits below `components/` and why the layer has the
 strictest painters in the repo: const constructors, `math.Random(seed)` so an
 irregular edge is stable across rebuilds, real `shouldRepaint`.
 
+### packages/ — what the kit cannot carry
+
+The no-dependency rule is the kit's, not the repository's. A theme that needs
+something the kit may not have lives in `packages/<name>`, as a package of its
+own with its own `pubspec.yaml`, depending on `wabisabi` by path. An app that
+does not want it never resolves it, so it pays nothing for it — not a package,
+not an asset, not a native library.
+
+`packages/chaji` is the first: vertical text, which needs vertext's native
+library to decide where every slot goes. It keeps the kit's house rules —
+`tool/check_house_rules.dart` reads `packages/*/lib` and `packages/*/example/lib`
+along with the kit's own — and its own README says what it does and does not
+decide.
+
 ### Why the raw/wrapped token split
 
 `tokens/*_raw.dart` are plain `int`/`double` constants with no Flutter import so
