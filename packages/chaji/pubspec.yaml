@@ -1,0 +1,44 @@
+name: chaji
+description: >-
+  茶几 — an optional vertical-text theme for wabisabi: Han set upright in
+  columns, bichig joined and turned as one run, punctuation where the face
+  puts it, with vertext deciding every slot.
+version: 0.1.0-dev
+publish_to: none
+
+environment:
+  sdk: ">=3.9.0 <4.0.0"
+  flutter: ">=3.35.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  # The kit this is a theme for. A path, because the two travel together in
+  # one repository and a tag of one is a tag of the other.
+  wabisabi:
+    path: ../..
+  # The slotting. Pinned to the public mirror by commit, not to the forge this
+  # repository is developed on: what the mirror carries is what a reader of
+  # the mirror can resolve. Moves to a release tag once vertext cuts one with
+  # the binding's mobile targets in it (vertext #171).
+  vertext:
+    git:
+      url: https://github.com/bayanasar/vertext.git
+      ref: 40c01868619b8e0fef84724f18b92910d2db7e98
+      path: bindings/dart
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  fonts:
+    # ᠮᠣᠩᠭᠣᠯ ᠪᠢᠴᠢᠭ — Noto Sans Mongolian, SIL OFL 1.1, the face every
+    # measurement here was taken in: the stem shift, the joining test's
+    # goldens. The family name is this package's own, so what loads under it
+    # is the shipped file and never an installed face of the usual name.
+    # License in assets/fonts/OFL-NotoSansMongolian.txt.
+    - family: ChajiBichig
+      fonts:
+        - asset: assets/fonts/ChajiBichig-Regular.ttf

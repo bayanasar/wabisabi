@@ -1,0 +1,9 @@
+# A path override for the binding while vertext's own work is unmerged: local
+# only, never the pin a reader of the mirror resolves.
+pubspec_overrides.yaml
+
+# What a build leaves behind. The kit's own .gitignore roots these at the
+# repository, so a package under packages/ says it again for itself.
+build/
+.flutter-plugins
+.flutter-plugins-dependencies

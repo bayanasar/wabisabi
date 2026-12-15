@@ -1,0 +1,3 @@
+# The kit's own rules, one directory up, so the theme and the kit are held to
+# one standard.
+include: ../../analysis_options.yaml
