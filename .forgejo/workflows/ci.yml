@@ -68,16 +68,14 @@ jobs:
             --android-sdk "$ANDROID_HOME"
           "$FLUTTER_HOME/bin/flutter" --version
 
+      # Every package resolved before anything is analyzed: `flutter analyze`
+      # at the root walks the whole tree, packages/ included, and a package it
+      # reaches before its own pub get is a wall of undefined names. The
+      # example beside the kit comes with the kit's own resolve; a package
+      # under packages/ has a resolve of its own.
       - run: flutter pub get
-      - run: flutter analyze
-      - run: flutter test
-
-      # The catalogue smoke test lives with the example it renders.
       - run: flutter pub get
         working-directory: example
-      - run: flutter test
-        working-directory: example
-
       # 茶几 — the vertical-text theme. A package of its own, because it is the
       # one thing here with dependencies: the kit, and vertext, whose native
       # library does the slotting. The hook that builds that library needs a
@@ -87,14 +85,22 @@ jobs:
           echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
       - run: flutter pub get
         working-directory: packages/chaji
+      - run: flutter pub get
+        working-directory: packages/chaji/example
+
+      - run: flutter analyze
+      - run: flutter test
+
+      # The catalogue smoke test lives with the example it renders.
+      - run: flutter test
+        working-directory: example
+
       - run: flutter analyze
         working-directory: packages/chaji
       # Builds the native library for this machine and loads it: a column's
       # slots are vertext's, so the tests cannot run without it.
       - run: flutter test
         working-directory: packages/chaji
-      - run: flutter pub get
-        working-directory: packages/chaji/example
       - run: flutter analyze
         working-directory: packages/chaji/example
 
