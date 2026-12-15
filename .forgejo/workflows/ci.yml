@@ -78,8 +78,28 @@ jobs:
       - run: flutter test
         working-directory: example
 
-      # After both pub gets: the style follows each package's language version.
-      - run: dart format --output=none --set-exit-if-changed lib test tool example/lib example/test
+      # 茶几 — the vertical-text theme. A package of its own, because it is the
+      # one thing here with dependencies: the kit, and vertext, whose native
+      # library does the slotting. The hook that builds that library needs a
+      # Rust toolchain, which the image carries but does not put on PATH.
+      - name: The vertical-text theme, and the library it is a host for
+        run: |
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+      - run: flutter pub get
+        working-directory: packages/chaji
+      - run: flutter analyze
+        working-directory: packages/chaji
+      # Builds the native library for this machine and loads it: a column's
+      # slots are vertext's, so the tests cannot run without it.
+      - run: flutter test
+        working-directory: packages/chaji
+      - run: flutter pub get
+        working-directory: packages/chaji/example
+      - run: flutter analyze
+        working-directory: packages/chaji/example
+
+      # After every pub get: the style follows each package's language version.
+      - run: dart format --output=none --set-exit-if-changed lib test tool example/lib example/test packages/chaji/lib packages/chaji/test packages/chaji/example/lib
 
       - name: Web token drift
         run: |
@@ -98,3 +118,11 @@ jobs:
         working-directory: example
       - run: flutter build apk
         working-directory: example
+
+      # The theme's own example, on the desktop target this gate already has
+      # the toolchain for. Not an APK: an Android build of it needs the NDK,
+      # ~2.2GB on top of the SDK, and what it would show — that the native
+      # library cross-compiles — is shown in vertext's own CI. Loading it on
+      # Android is a person's run, recorded in PROGRESS.md.
+      - run: flutter build linux
+        working-directory: packages/chaji/example

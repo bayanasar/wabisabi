@@ -8,7 +8,8 @@
 //                  on its own. Nothing below the reading floor, WabType.gloss.
 //
 // Both hold across lib/ and example/lib/, because a catalogue that breaks the
-// kit's own rules is how the rules stop being true.
+// kit's own rules is how the rules stop being true — and across the packages
+// under packages/, which are themes for the kit and so keep its house.
 
 import 'dart:io';
 
@@ -37,13 +38,33 @@ final _belowFloor = RegExp(r'WabType\.(annotation|caption)\b');
 
 final _lineComment = RegExp(r'^\s*//');
 
+/// The kit's own sources, then each package's under packages/. A package
+/// that has no example is skipped there, not an error: the list is what
+/// exists, so a package added later is checked the day it is added.
 List<File> sources() => [
-      for (final dir in ['lib', 'example/lib'])
-        ...Directory(dir)
-            .listSync(recursive: true)
-            .whereType<File>()
-            .where((f) => f.path.endsWith('.dart')),
+      for (final dir in [
+        'lib',
+        'example/lib',
+        for (final package in _packages()) ...[
+          '$package/lib',
+          '$package/example/lib'
+        ],
+      ])
+        if (Directory(dir).existsSync())
+          ...Directory(dir)
+              .listSync(recursive: true)
+              .whereType<File>()
+              .where((f) => f.path.endsWith('.dart')),
     ]..sort((a, b) => a.path.compareTo(b.path));
+
+List<String> _packages() {
+  final root = Directory('packages');
+  if (!root.existsSync()) return const [];
+  return [
+    for (final entry in root.listSync().whereType<Directory>())
+      entry.path.replaceAll(r'\', '/'),
+  ]..sort();
+}
 
 void main() {
   final problems = <String>[];
