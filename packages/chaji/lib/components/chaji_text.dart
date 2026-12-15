@@ -66,6 +66,11 @@ class ChajiText extends StatelessWidget {
   /// default.
   final Widget Function(BuildContext context, String text)? horizontalBuilder;
 
+  /// How many slots a no-break group may drag into the next column. The
+  /// page's own group is a box and the one mark on each side of it, up to
+  /// four marks; past that, holding the group together would empty a column.
+  static const int _groupLimit = 4;
+
   /// Breaks one of vertext's columns into the columns that fit [length].
   ///
   /// vertext breaks a column where the author did, and nowhere else: what
@@ -87,18 +92,54 @@ class ChajiText extends StatelessWidget {
     for (final box in boxes) {
       if (run.isNotEmpty && filled + box.extent > length) {
         // The mark that may not open a column takes the slot before it down
-        // with it; the one that may not close a column goes over itself. One
-        // slot each way, as the page's no-break group is one.
-        final carried = <ChajiSlotBox>[];
-        if (box.holdsToWhatCameBefore && run.length > 1) {
-          carried.add(run.removeLast());
+        // with it — and if that slot is itself such a mark, the one before
+        // that, until something that can open a column is at the head. Then
+        // a mark that may not close a column goes over too. The page bounds
+        // its no-break group at a box and four marks, and so does this.
+        var hold = 0;
+        var held = box;
+        while (held.holdsToWhatCameBefore &&
+            hold < run.length &&
+            hold < _groupLimit) {
+          held = run[run.length - 1 - hold];
+          hold++;
         }
-        if (run.length > 1 && run.last.holdsToWhatComesAfter) {
-          carried.insert(0, run.removeLast());
+        while (hold < run.length &&
+            hold < _groupLimit &&
+            run[run.length - 1 - hold].holdsToWhatComesAfter) {
+          hold++;
         }
-        columns.add(run);
-        run = carried;
-        filled = carried.fold<double>(0, (sum, each) => sum + each.extent);
+        // Read by index: a column of marks longer than the bound asks this
+        // of every slot after it, and copying the run each time would make
+        // setting one quadratic. The lists are cut once, if it breaks.
+        var group = box.extent;
+        for (var i = 0; i < hold; i++) {
+          group += run[run.length - 1 - i].extent;
+        }
+        // The break is taken when what stays behind is still a column and
+        // what goes over may open one. Nothing moving (a run simply longer
+        // than what is left) always breaks: the run begins the next column,
+        // and overruns it if it is longer than a whole one.
+        //
+        // Otherwise a group that would empty this column, that no column
+        // could hold, or that the bound cut in the middle — leaving a mark
+        // that may not open a column at its head, or one that may not close
+        // a column at the foot of what stays — is set where it falls and
+        // overruns the column's end. Breaking there would leave an empty
+        // column, or one ending or opening on the very mark the rule is
+        // about.
+        final breaks =
+            hold < run.length &&
+            (hold == 0 ||
+                (group <= length &&
+                    !run[run.length - hold].holdsToWhatCameBefore &&
+                    !run[run.length - hold - 1].holdsToWhatComesAfter));
+        if (breaks) {
+          final carried = run.sublist(run.length - hold);
+          columns.add(run.sublist(0, run.length - hold));
+          run = carried;
+          filled = group - box.extent;
+        }
       }
       run.add(box);
       filled += box.extent;
@@ -146,23 +187,41 @@ class ChajiText extends StatelessWidget {
               ),
           ];
           for (final run in _pack(boxes, length)) {
-            columns.add(ChajiColumn(boxes: run, length: length, code: code));
+            columns.add(
+              ChajiColumn(
+                boxes: run,
+                length: length,
+                pitch: theme.columnPitch * scale,
+                code: code,
+              ),
+            );
           }
         }
 
         final advance = vertical.progression == Progression.rightToLeft
             ? TextDirection.rtl
             : TextDirection.ltr;
-        final strip = Row(
-          textDirection: advance,
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: columns,
+        // The columns are painted, so nothing in them reaches a screen
+        // reader. The passage is given once, as the author wrote it.
+        final strip = Semantics(
+          label: text,
+          child: ExcludeSemantics(
+            child: Row(
+              textDirection: advance,
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: columns,
+            ),
+          ),
         );
         if (!scrollable) return strip;
         return SingleChildScrollView(
           scrollDirection: Axis.horizontal,
-          reverse: advance == TextDirection.rtl,
+          // A horizontal viewport already starts at the side the ambient
+          // direction begins on. Reversed only where the progression
+          // disagrees with it, so the reader opens on the first column
+          // either way.
+          reverse: advance != Directionality.of(context),
           child: strip,
         );
       },

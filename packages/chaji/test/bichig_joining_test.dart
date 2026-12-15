@@ -1,8 +1,10 @@
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:chaji/chaji.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:wabisabi/wabisabi.dart';
 
 import '_support.dart';
 
@@ -45,55 +47,50 @@ void main() {
   ) async {
     const theme = ChajiTheme(cell: 48);
 
-    // What chaji draws: the run through its own path, from the slot vertext
-    // cut for it to the pixels.
-    final drawn = await pixelsOf(
+    // Both images are one column in one box, built the same way and drawn by
+    // the same painter. The only difference between them is the three
+    // features — so a difference in the pixels is a difference in the
+    // shaping, and not in where the column was put.
+    final cut = bichig(theme, _severed);
+    final severedBox = ChajiSlotBox(
+      slot: const Slot(
+        kind: SlotKind.mongolian,
+        text: _run,
+        start: 0,
+        end: _run.length,
+        graphemes: 6,
+        hyphen: false,
+      ),
+      placement: ChajiPlacement.turned,
+      painter: cut,
+      extent: cut.width,
+      across: cut.height,
+      crossShift: theme.cell * ChajiMetrics.bichigScale * theme.bichigStemShift,
+    );
+    final joinedBox = ChajiSlotBox.measure(
+      (layout(_run) as Vertical).columns.single.single,
+      theme: theme,
+      fonts: WabFonts.standard,
+      color: const Color(0xFF24231F),
+      textScale: 1,
+      code: false,
+    );
+
+    Future<Uint8List> columnOf(ChajiSlotBox box) => pixelsOf(
       tester,
       framed(
         Theme(
           data: ChajiTheme.materialTheme(chaji: theme),
-          child: const ChajiText(_run),
+          child: Center(child: ChajiColumn(boxes: [box], length: 400)),
         ),
         size: const Size(200, 400),
       ),
     );
+
+    final drawn = await columnOf(joinedBox);
     dump('bichig-joined', drawn);
 
-    // The same run, in the same face at the same size, drawn by the same
-    // column, with the joining switched off and nothing else changed.
-    final cut = bichig(theme, _severed);
-    final severed = await pixelsOf(
-      tester,
-      framed(
-        Theme(
-          data: ChajiTheme.materialTheme(chaji: theme),
-          child: ChajiColumn(
-            length: 400,
-            boxes: [
-              ChajiSlotBox(
-                slot: const Slot(
-                  kind: SlotKind.mongolian,
-                  text: _run,
-                  start: 0,
-                  end: _run.length,
-                  graphemes: 6,
-                  hyphen: false,
-                ),
-                placement: ChajiPlacement.turned,
-                painter: cut,
-                extent: cut.width,
-                across: cut.height,
-                crossShift:
-                    theme.cell *
-                    ChajiMetrics.bichigScale *
-                    theme.bichigStemShift,
-              ),
-            ],
-          ),
-        ),
-        size: const Size(200, 400),
-      ),
-    );
+    final severed = await columnOf(severedBox);
     dump('bichig-severed', severed);
 
     expect(

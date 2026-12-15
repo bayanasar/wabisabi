@@ -16,12 +16,22 @@ class ChajiColumn extends StatelessWidget {
   const ChajiColumn({
     required this.boxes,
     required this.length,
+    this.pitch,
     this.code = false,
     super.key,
   });
 
   final List<ChajiSlotBox> boxes;
+
+  /// How far the column was given to run. A column holding a run longer than
+  /// this is as long as the run: the page accepts such a column overrunning
+  /// its neighbours rather than cutting a word, and a box that said it were
+  /// shorter would have the run painted outside it.
   final double length;
+
+  /// The least a column is wide, scaled as the slots in it are. The theme's
+  /// own pitch when this is null.
+  final double? pitch;
 
   /// Code keeps its indentation visible: a space is drawn as a faint rule
   /// rather than by substituting a middle dot, so what a reader copies is
@@ -31,12 +41,14 @@ class ChajiColumn extends StatelessWidget {
   double get _across =>
       boxes.fold<double>(0, (widest, box) => math.max(widest, box.across));
 
+  double get _filled => boxes.fold<double>(0, (sum, box) => sum + box.extent);
+
   @override
   Widget build(BuildContext context) {
     final theme = ChajiTheme.of(context);
-    final width = math.max(theme.columnPitch, _across);
+    final width = math.max(pitch ?? theme.columnPitch, _across);
     return CustomPaint(
-      size: Size(width, length),
+      size: Size(width, math.max(length, _filled)),
       isComplex: boxes.length > 8,
       painter: _ChajiColumnPainter(
         boxes: boxes,

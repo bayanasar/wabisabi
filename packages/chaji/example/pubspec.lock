@@ -264,11 +264,13 @@ packages:
     source: hosted
     version: "2.4.0"
   vertext:
-    dependency: "direct overridden"
+    dependency: transitive
     description:
-      path: "/var/tmp/vtx/vertext/bindings/dart"
-      relative: false
-    source: path
+      path: "bindings/dart"
+      ref: "40c01868619b8e0fef84724f18b92910d2db7e98"
+      resolved-ref: "40c01868619b8e0fef84724f18b92910d2db7e98"
+      url: "https://github.com/bayanasar/vertext.git"
+    source: git
     version: "0.6.0-dev"
   vm_service:
     dependency: transitive

@@ -49,6 +49,10 @@ Two rules chaji holds to, because breaking either ruins a document quietly:
   a column cannot hold it, it begins the next one; if no column can hold it,
   it overruns rather than being divided.
 
+A column is painted, so nothing inside it reaches a screen reader on its own:
+`ChajiText` gives the whole passage once as its semantic label, as the author
+wrote it.
+
 Where vertext answers that a text is horizontal — its Latin outweighs its
 vertical script — `ChajiText` draws ordinary horizontal text, because that is
 what vertext said the text is.
@@ -95,15 +99,21 @@ own measurement of the stem shift.
 - **A caret and a selection.** Editing wants vertext's source map, which the
   binding does not carry over FFI yet; a slot's `start`/`end` reach the source
   string but not the grapheme boundaries inside it.
-- **Justification.** MLReq 7.2 justifies a bichig paragraph top and bottom by
-  stretching its spaces; chaji sets every column ragged.
 - **Ruby, emphasis dots, and inline code.** The binding hands over slots and
   their kinds; the marks that carry a link or an emphasis on the page are the
   Quarto filter's and do not cross the FFI wire.
-- **A column break inside a no-break group longer than two slots.** The page
-  groups a box with the one mark on each side of it; chaji carries one slot
-  across a break in each direction, which is the same for a group of two or
-  three and less for a longer one.
+- **A no-break group longer than a box and four marks.** The page bounds its
+  group there too. Past that bound, and whenever a group is longer than a
+  whole column or would take every slot in one with it, the group overruns
+  the column's end rather than being broken or left to empty a column.
+
+- **A column holding a run longer than itself is longer than its
+  neighbours.** vertext's page accepts the same overrun rather than cutting a
+  word, and does not scroll for it; here the column's own box grows, and
+  whatever holds the strip may clip it.
+
+- **Vertical justification.** MLReq 7.2 justifies a bichig paragraph top and
+  bottom by stretching its spaces; chaji sets every column ragged.
 
 ## Testing
 

@@ -5,6 +5,14 @@ import 'package:wabisabi/wabisabi.dart';
 
 import '_support.dart';
 
+/// A viewport narrower than the passage set in it.
+const _port = Size(120, 200);
+
+/// Bichig, whose columns advance the other way: left to right. The scroll
+/// has to open on the first column for either progression, in an
+/// application running either way.
+final _bichigPassage = List.filled(9, 'ᠮᠣᠩᠭᠣᠯ ᠬᠡᠯᠡ ᠪᠢᠴᠢᠭ').join(' ');
+
 void main() {
   setUpAll(loadFaces);
 
@@ -172,6 +180,94 @@ void main() {
       expect(columns.first.boxes.last.slot.text, '域');
       expect(columns[1].boxes.map((b) => b.slot.text).join(), '天、地');
 
+      // Two marks together go over together, and take the character they
+      // belong to with them: carrying only the first would have left the
+      // second at the head of the new column, which is the rule again.
+      await tester.pumpWidget(
+        framed(const ChajiText('山川甲）」'), size: Size(400, theme.cell * 4)),
+      );
+      final group = tester
+          .widgetList<ChajiColumn>(find.byType(ChajiColumn))
+          .toList();
+      expect(group.length, 2);
+      expect(group.first.boxes.map((b) => b.slot.text).join(), '山川');
+      expect(group[1].boxes.map((b) => b.slot.text).join(), '甲）」');
+
+      // A group that cannot be moved without emptying the column is set
+      // where it falls and overruns: `山甲）」』` in three cells gives 山
+      // and then the whole group, rather than a column of 甲 and one
+      // opening on ）.
+      await tester.pumpWidget(
+        framed(const ChajiText('山甲）」』'), size: Size(400, theme.cell * 3)),
+      );
+      final overrun = tester
+          .widgetList<ChajiColumn>(find.byType(ChajiColumn))
+          .toList();
+      expect(overrun.length, 2);
+      expect(overrun.first.boxes.map((b) => b.slot.text).join(), '山');
+      expect(overrun[1].boxes.map((b) => b.slot.text).join(), '甲）」』');
+
+      // The largest group that still moves: a box and four marks, which is
+      // the bound itself. A smaller bound would leave the whole of this in
+      // one overrunning column.
+      await tester.pumpWidget(
+        framed(const ChajiText('山甲）」』）'), size: Size(400, theme.cell * 5)),
+      );
+      final full = tester
+          .widgetList<ChajiColumn>(find.byType(ChajiColumn))
+          .toList();
+      expect(full.length, 2);
+      expect(full.first.boxes.map((b) => b.slot.text).join(), '山');
+      expect(full[1].boxes.map((b) => b.slot.text).join(), '甲）」』）');
+
+      // Past the bound, the group overruns too: five cells and six slots,
+      // of which five are marks, give one column rather than a column of 甲
+      // and one opening on ）.
+      await tester.pumpWidget(
+        framed(const ChajiText('甲）」』）」'), size: Size(400, theme.cell * 5)),
+      );
+      final beyond = tester
+          .widgetList<ChajiColumn>(find.byType(ChajiColumn))
+          .toList();
+      expect(beyond.length, 1);
+      expect(beyond.single.boxes.map((b) => b.slot.text).join(), '甲）」』）」');
+
+      // A group no column could hold overruns as well: two cells, an
+      // opening bracket and a word longer than the whole column. Breaking
+      // would put 山 alone and the group in a column too short for it
+      // anyway.
+      await tester.pumpWidget(
+        framed(const ChajiText('山（ᠮᠣᠩᠭᠣᠯ'), size: Size(400, theme.cell * 2)),
+      );
+      final wide = tester
+          .widgetList<ChajiColumn>(find.byType(ChajiColumn))
+          .toList();
+      expect(wide.length, 1);
+      expect(wide.single.boxes.map((b) => b.slot.text).join(), '山（ᠮᠣᠩᠭᠣᠯ');
+
+      // And the other way, for a group of opening marks as well as one.
+      await tester.pumpWidget(
+        framed(const ChajiText('山（「甲'), size: Size(400, theme.cell * 3)),
+      );
+      final opened = tester
+          .widgetList<ChajiColumn>(find.byType(ChajiColumn))
+          .toList();
+      expect(opened.length, 2);
+      expect(opened.first.boxes.map((b) => b.slot.text).join(), '山');
+      expect(opened[1].boxes.map((b) => b.slot.text).join(), '（「甲');
+
+      // Past the bound the other way round as well: six cells and a chain
+      // of opening marks longer than the bound give one column, rather than
+      // a first column ending on （.
+      await tester.pumpWidget(
+        framed(const ChajiText('山（「（「（甲'), size: Size(400, theme.cell * 6)),
+      );
+      final chain = tester
+          .widgetList<ChajiColumn>(find.byType(ChajiColumn))
+          .toList();
+      expect(chain.length, 1);
+      expect(chain.single.boxes.map((b) => b.slot.text).join(), '山（「（「（甲');
+
       // And the other way: an opening bracket at a column's end goes over.
       await tester.pumpWidget(
         framed(const ChajiText('山川异域天（地'), size: Size(400, theme.cell * 6)),
@@ -183,6 +279,143 @@ void main() {
       expect(bracketed[1].boxes.first.slot.text, '（');
     },
   );
+
+  testWidgets(
+    'a scroll opens on the first column, whichever way the app runs',
+    (tester) async {
+      // A horizontal viewport starts at the side the ambient direction begins
+      // on, and the columns run right to left inside it. Reversed in a
+      // left-to-right application and not in a right-to-left one, the reader
+      // opens on the first column either way.
+      const long =
+          '山川异域，风月同天。寄诸佛子，共结来缘。日月盈昃，辰宿列张。'
+          '天地玄黄，宇宙洪荒。寒来暑往，秋收冬藏。闰余成岁，律吕调阳。'
+          '云腾致雨，露结为霜。金生丽水，玉出昆冈。剑号巨阙，珠称夜光。';
+      final passages = <(String, Progression)>[
+        (long, Progression.rightToLeft),
+        (_bichigPassage, Progression.leftToRight),
+      ];
+      for (final (passage, progression) in passages) {
+        for (final direction in TextDirection.values) {
+          // Inside the frame, not around it: a MaterialApp installs a
+          // Directionality of its own, which would swallow one outside.
+          await tester.pumpWidget(
+            framed(
+              Directionality(
+                textDirection: direction,
+                child: ChajiText(
+                  passage,
+                  progression: progression,
+                  scrollable: true,
+                ),
+              ),
+              size: _port,
+            ),
+          );
+          final columns = find.byType(ChajiColumn);
+          expect(tester.widgetList(columns).length, greaterThan(1));
+          final first = tester.getRect(columns.first);
+          final port = tester.getRect(find.byType(SingleChildScrollView));
+          // The passage must be wider than what holds it, or the first column
+          // is in view whichever way the viewport starts and this measures
+          // nothing.
+          expect(
+            tester.getRect(find.byType(Row).last).width,
+            greaterThan(port.width),
+          );
+          expect(
+            first.left >= port.left - 0.01 && first.right <= port.right + 0.01,
+            isTrue,
+            reason:
+                'the first column is outside the viewport in $direction: '
+                '$first against $port',
+          );
+        }
+      }
+    },
+  );
+
+  testWidgets('a passage reaches a screen reader whole, and once', (
+    tester,
+  ) async {
+    // Every column is painted, so without this a reader of the page by ear
+    // is given nothing at all.
+    final semantics = tester.ensureSemantics();
+    const passage = '山川异域，风月同天。寄诸佛子，共结来缘。';
+    await tester.pumpWidget(framed(const ChajiText(passage)));
+    expect(find.bySemanticsLabel(passage), findsOneWidget);
+    semantics.dispose();
+  });
+
+  testWidgets('the gap between columns follows the system text size', (
+    tester,
+  ) async {
+    // Every slot grows with the reader's setting; a column that kept the
+    // theme's own pitch would have the columns touching at twice the size.
+    const theme = ChajiTheme();
+    await tester.pumpWidget(
+      framed(
+        MediaQuery(
+          data: const MediaQueryData(textScaler: TextScaler.linear(2)),
+          child: const ChajiText('山川\n异域'),
+        ),
+      ),
+    );
+    final width = tester.getSize(find.byType(ChajiColumn).first).width;
+    expect(width, closeTo(theme.columnPitch * 2, 0.01));
+  });
+
+  testWidgets('a run longer than a whole column still begins one', (
+    tester,
+  ) async {
+    // Nothing has to move with it, so the break is taken: the word begins a
+    // column of its own and overruns its end, rather than starting halfway
+    // down the column before it.
+    const theme = ChajiTheme();
+    await tester.pumpWidget(
+      framed(const ChajiText('山ᠮᠣᠩᠭᠣᠯ'), size: Size(400, theme.cell * 2)),
+    );
+    final columns = tester
+        .widgetList<ChajiColumn>(find.byType(ChajiColumn))
+        .toList();
+    expect(columns.length, 2);
+    expect(columns.first.boxes.single.slot.text, '山');
+    expect(columns[1].boxes.single.slot.kind, SlotKind.mongolian);
+    expect(columns[1].boxes.single.extent, greaterThan(theme.cell * 2));
+  });
+
+  testWidgets('a column holding a run longer than itself is as long as it', (
+    tester,
+  ) async {
+    // Two cells of column and a bichig word longer than that. Given room,
+    // the column's box is as long as the word, so a parent that clips to the
+    // column does not cut the end off it. A parent that gives it less still
+    // holds it to less, and the word runs past the strip, as it does on the
+    // page.
+    const theme = ChajiTheme();
+    final length = theme.cell * 2;
+    final run = ChajiSlotBox.measure(
+      (layout('ᠮᠣᠩᠭᠣᠯ') as Vertical).columns.single.single,
+      theme: theme,
+      fonts: WabFonts.standard,
+      color: const Color(0xFF24231F),
+      textScale: 1,
+      code: false,
+    );
+    expect(run.extent, greaterThan(length));
+    await tester.pumpWidget(
+      framed(
+        Align(
+          alignment: Alignment.topLeft,
+          child: ChajiColumn(boxes: [run], length: length),
+        ),
+      ),
+    );
+    expect(
+      tester.getSize(find.byType(ChajiColumn)).height,
+      closeTo(run.extent, 0.01),
+    );
+  });
 
   testWidgets('a run too long for what is left begins the next column whole', (
     tester,
