@@ -18,8 +18,11 @@ draws the first frame (`initializeEngineServices` awaits
 | WabKai Medium (文楷) | 15.03 MB | 8.15 | 8.58 | 8.98 |
 | WabMono ×2 | 0.23 MB | 0.10 | 0.11 | 0.10 |
 
-So a consuming web page shows nothing until about 33 MB has crossed the
-wire, even with the server compressing it, and 64.5 MB without. One
+Compressed sizes here and below are at a server's usual levels: brotli 5,
+zstd 3, gzip 6. One consuming app measured 文楷 Regular at its own door at
+8.6 MB with zstd and 9.0 MB with gzip, a little above these. So a
+consuming web page shows nothing until 33–36 MB has crossed the wire,
+even with the server compressing it, and 64.5 MB without. One
 consuming app already works around it in its own copy of the kit: a Latin
 cut before the first frame, the whole of 文楷 loaded afterwards.
 
@@ -34,11 +37,16 @@ design does not change.
 Every tier is cut by `tool/build_fonts.sh` from the same source font in
 the same run, so a character is the same glyph in whichever tier draws it.
 
-| tier | families | what | raw | brotli |
-|---|---|---|---|---|
-| 0, in the manifest | `WabKaiLatin` (400, 500), `WabMono` | 文楷's Latin: Basic Latin, Latin-1, Latin Extended-A, the pinyin vowels of Extended-B, general punctuation, currency, letterlike forms, arrows (502 characters) | 0.13 MB a weight | 0.05 |
-| 1, common | `WabZhengKaiCommon`, `WabKaiCommon` (400, 500) | the hanzi of Big5 level 1 (5,401) and GB2312 level 1 (3,755), 6,722 together, plus the CJK punctuation, full-width and bopomofo blocks 正楷 is already cut to | 正楷 8.69 MB, 文楷 4.75 / 4.70 MB | 正楷 4.16, 文楷 2.35 / 2.43 |
-| 2, full | `WabZhengKai`, `WabKai` (400, 500) | as in 0.3.1 | as above | as above |
+| tier | families | what | raw | zstd | gzip |
+|---|---|---|---|---|---|
+| 0, in the manifest | `WabKaiLatin` (400, 500), `WabMono` | 文楷's Latin: Basic Latin, Latin-1, Latin Extended-A, the pinyin vowels of Extended-B, general punctuation, currency, letterlike forms, arrows (502 characters) | 0.13 MB a weight | 0.05 | 0.05 |
+| 1, common | `WabZhengKaiCommon`, `WabKaiCommon` (400, 500) | the hanzi of Big5 level 1 (5,401) and GB2312 level 1 (3,755), 6,722 together; the CJK punctuation and symbols, full-width forms (U+3000–303F, U+FF00–FFEF) and bopomofo blocks 正楷 is already cut to; and kana (U+3040–30FF, U+31F0–31FF), which 文楷 has and 正楷 does not | 正楷 8.69 MB, 文楷 4.83 / 4.78 MB | 正楷 4.75, 文楷 2.74 / 2.80 | 正楷 4.72, 文楷 2.84 / 2.88 |
+| 2, full | `WabZhengKai`, `WabKai` (400, 500) | as in 0.3.1 | as above | as above | as above |
+
+Kana is in tier 1 because consumers show text they did not write, such as
+book titles taken from people's files, and Japanese ones are common. Without
+it such a title mixes a fallback face's kana with 文楷's kanji until tier 2
+arrives. It is 205 characters, 0.08 MB.
 
 The common set is read from Python's own `big5` and `gb2312` codecs: no
 character list to download or pin, and it changes only if a standard does.
@@ -47,7 +55,7 @@ about 99.7% of running Simplified text. Big5 level 1 has 裏, but not the
 old forms an almanac prints (説, 絶, 衆 and the like): those come with
 tier 2.
 
-Measured with fonttools 4.69 on 0.3.1's fonts. Tier 1 adds 18.1 MB to the
+Measured with fonttools 4.69 on 0.3.1's fonts. Tier 1 adds 18.3 MB to the
 repository.
 
 ### 2. Only tier 0 stays in the manifest
@@ -64,18 +72,21 @@ package's assets too):
   them, so their bundles do not grow.
 - Tier 2 files are listed for every platform.
 
-### 3. The chains name every tier, in order
+### 3. The chains name every tier, full face first
 
-A chain lists the same face's tiers one after another, smallest first. A
-family that is not registered yet is skipped, and the next tier down
-draws the same glyph:
+A chain lists each face's full family before its common cut. A family that
+is not registered yet is skipped, so the common cut draws while it is the
+only one in. Once the full face is in, every character of a line comes
+from it, and nothing more comes from the common cut. A line is then shaped
+as one run in one font, not split wherever a character falls outside the
+cut:
 
 ```
-kWabKaiFallback      = [WabZhengKaiCommon, WabZhengKai,
-                        WabKaiLatin, WabKaiCommon, WabKai, …system]
-kWabHansKaiFallback  = [WabKaiLatin, WabKaiCommon, WabKai, …system]
-kWabMonoFallback     = [WabMono, WabZhengKaiCommon, WabZhengKai,
-                        WabKaiLatin, WabKaiCommon, WabKai, …system]
+kWabKaiFallback      = [WabZhengKai, WabZhengKaiCommon,
+                        WabKai, WabKaiCommon, WabKaiLatin, …system]
+kWabHansKaiFallback  = [WabKai, WabKaiCommon, WabKaiLatin, …system]
+kWabMonoFallback     = [WabMono, WabZhengKai, WabZhengKaiCommon,
+                        WabKai, WabKaiCommon, WabKaiLatin, …system]
 ```
 
 The display chains start the same way, with 文楷's tiers and then the
@@ -83,42 +94,59 @@ system 行楷 names as today.
 
 The constant names stay the same, and so does `kWabKaiFamily`
 (`WabZhengKai`). 正楷 still draws every hanzi it has, and Latin still
-comes from 文楷.
+comes from 文楷: from `WabKaiLatin` until `WabKai` is in, the same glyphs.
 
 ### 4. `WabFontLoader` registers tiers 1 and 2
 
 ```dart
+enum WabFontTier { common, full }
+
 abstract final class WabFontLoader {
-  /// Registers the kit's Chinese faces, each family as it arrives, and
-  /// completes when all of them are in. Call it once from main(); calling
-  /// it again returns the same future.
-  static Future<void> load({
+  /// Starts registering the kit's Chinese faces, each family as it
+  /// arrives. Call it once from main(); calling it again does nothing.
+  /// It never throws.
+  static void load({
     bool simplified = false, // 文楷's tiers before 正楷's
     bool full = true,        // tier 2 on the web too
     bool display = true,     // 文楷 Medium
     AssetBundle? bundle,
   });
 
-  /// Completes once tier 1 is in on the web; elsewhere with [load].
-  static Future<void> get common;
+  /// Completes once every face of [tier] is in, or has failed: true if
+  /// all were registered. Never completes with an error. On native,
+  /// [WabFontTier.common] completes with [WabFontTier.full].
+  static Future<bool> loaded(WabFontTier tier);
+
+  /// The faces registered so far, by family, for tests and diagnostics.
+  static ValueListenable<Set<String>> get registered;
 }
 ```
 
-- On the web it loads the chain's own common cut first (正楷's, or 文楷's
-  with `simplified`), then the other common cut, then the full faces,
-  Medium last. It uses `FontLoader`, whose `loadFontFromList` sends the
-  engine's font-change message, so text already on screen is laid out
-  again in the new face.
+- On the web, the order is:
+  1. the chain's own common cut (正楷's, or 文楷's with `simplified`);
+  2. the other common cut;
+  3. the full faces, 文楷 Medium last.
 - On Android and Linux there is no network: it loads tier 2 straight from
   the bundle.
+- A face that fails to load (fetch, decode) is reported through
+  `FlutterError.reportError` with the family in its context. The loader
+  then goes on to the next face. A tier with a failed face still lets the
+  next tier load; the chain's other entries and the system names stand in.
+- It registers through `FontLoader`, whose `loadFontFromList` sends the
+  engine's `fontsChange` message, on the web (`dart:ui` in
+  flutter_web_sdk) and on native (`sky_engine`) alike. `PaintingBinding`
+  turns it into `systemFonts.notifyListeners()`, and `RenderParagraph`
+  lays out again in `systemFontsDidChange`. So text already on screen is
+  redrawn in the new face, with no rebuild from the app.
 
 An app calls it once:
 
 ```dart
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  final fonts = WabFontLoader.load();
-  if (!kIsWeb) await fonts; // read from the bundle, before the first frame
+  WabFontLoader.load();
+  // On native the faces come from the bundle: wait, so the first frame has them.
+  if (!kIsWeb) await WabFontLoader.loaded(WabFontTier.full);
   runApp(const App());
 }
 ```
@@ -131,7 +159,8 @@ one warning if it builds before `load` was called.
 
 ### 5. Until tier 1 is in, on the web
 
-For the time it takes tier 1 to arrive (4.2 MB for a Traditional page),
+For the time it takes tier 1 to arrive (about 4.7 MB compressed for a
+Traditional page),
 the following holds:
 
 - Latin draws in 文楷.
@@ -139,7 +168,7 @@ the following holds:
   `fontFallbackBaseUrl`, gstatic unless the page sets it, in 黑體.
 
 An app that does not want that frame can hold its content until
-`WabFontLoader.common` completes, showing only paper. That is the app's
+`WabFontLoader.loaded(WabFontTier.common)` completes, showing only paper. That is the app's
 choice; the kit does not decide it.
 
 ## What this costs and changes
@@ -147,14 +176,16 @@ choice; the kit does not decide it.
 - **Breaking, 0.4.0.** An app that does not call `WabFontLoader.load()`
   draws Chinese in system fonts. Every consumer needs the call in `main`.
   The debug warning names it, and the CHANGELOG says it first.
-- The repository grows by 18.1 MB, for tier 1. App bundles are unchanged
+- The repository grows by 18.3 MB, for tier 1. App bundles are unchanged
   on Android and Linux. On the web, tier 1 is added to what the page
   downloads after the first frame.
 - On native, a face that `FontLoader` registers is held in memory, where
   a manifest face is read from the bundle. The implementation PR measures
   resident memory and time to first frame on Linux and on a phone,
-  against 0.3.1. If either is materially worse, tier 2 stays in the
-  manifest for native, with `platforms:` on the web copies instead.
+  against 0.3.1. A manifest face cannot be kept off the web, so there is
+  no keeping tier 2 in the manifest for native only. If either figure is
+  materially worse, the implementation stops and this design comes back
+  for another look.
 
 ## What it leaves for later
 
@@ -177,6 +208,11 @@ choice; the kit does not decide it.
     alone as through tier 2 alone, in both faces.
   - A character outside it, such as 説, draws in 正楷 once tier 2 is in.
   - Each chain lists its tiers in the order above.
+  - Kana (カ) on the default chain draws in 文楷 from tier 1 alone.
+  - With one face's asset missing from the bundle, `load` does not throw,
+    reports the error, and still registers the other faces.
+    `loaded` completes with false for that face's tier and true for the
+    other.
 - `tool/build_fonts.sh` fails unless each tier-1 character set is a
   subset of its tier-2 font's.
 - The catalogue's web release build is served compressed. The PR reports
