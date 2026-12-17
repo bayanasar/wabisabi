@@ -40,22 +40,35 @@ the same run, so a character is the same glyph in whichever tier draws it.
 | tier | families | what | raw | zstd | gzip |
 |---|---|---|---|---|---|
 | 0, in the manifest | `WabKaiLatin` (400, 500), `WabMono` | 文楷's Latin: Basic Latin, Latin-1, Latin Extended-A, the pinyin vowels of Extended-B, general punctuation, currency, letterlike forms, arrows (502 characters) | 0.13 MB a weight | 0.05 | 0.05 |
-| 1, common | `WabZhengKaiCommon`, `WabKaiCommon` (400, 500) | the hanzi of Big5 level 1 (5,401) and GB2312 level 1 (3,755), 6,722 together; the CJK punctuation and symbols, full-width forms (U+3000–303F, U+FF00–FFEF) and bopomofo blocks 正楷 is already cut to; and kana (U+3040–30FF, U+31F0–31FF), which 文楷 has and 正楷 does not | 正楷 8.69 MB, 文楷 4.83 / 4.78 MB | 正楷 4.75, 文楷 2.74 / 2.80 | 正楷 4.72, 文楷 2.84 / 2.88 |
+| 1, common | `WabZhengKaiCommon`, `WabKaiCommon` (400, 500) | 7,254 hanzi in common use in Taiwan, the mainland and Japan (below); the CJK punctuation and symbols, full-width forms (U+3000–303F, U+FF00–FFEF) and bopomofo blocks 正楷 is already cut to; and kana (U+3040–30FF, U+31F0–31FF), which 文楷 has and 正楷 does not | 正楷 9.28 MB, 文楷 5.19 / 5.13 MB | 正楷 5.08, 文楷 2.95 / 3.01 | 正楷 5.07, 文楷 3.04 / 3.09 |
 | 2, full | `WabZhengKai`, `WabKai` (400, 500) | as in 0.3.1 | as above | as above | as above |
+
+The common hanzi are the union of four sets:
+
+| set | hanzi it adds | what it brings |
+|---|---|---|
+| Big5 level 1 | 5,401 | Taiwan's 常用字, in its standard forms: 為, 說, 產, 眾, 絕, 裡 |
+| GB2312 level 1 | 1,321 more (3,755 in all) | about 99.7% of running Simplified text |
+| the Traditional forms OpenCC gives for GB2312 level 1 (`STCharacters.txt`), where they are in neither | 90 | forms Traditional text on the mainland writes: 裏, 爲, 衆, 峯, 啓, 羣 |
+| JIS X 0208 level 1 | 442 more | Japanese kanji, with the kana; and with them the inherited forms 説, 産, 絶, 値, 徳, 歳 |
+
+Big5 and GB2312 are read from Python's own codecs, and JIS X 0208 from
+its `euc_jp` codec: no list to download. OpenCC's `STCharacters.txt`
+(Apache-2.0) is downloaded at a pinned commit and checked by its sha256,
+as the 全字庫 archive is.
+
+Even so, some forms Traditional text on the mainland writes are not in the
+common set: 綫, 鷄 and 寃 (JIS level 2), and 靑 and 淸. They come with
+tier 2. Until then they fall to the fallback described in §5, in 黑體 inside
+a 楷 line. JIS level 2 would bring 綫, 鷄 and 寃, at 0.9 MB more of 正楷
+(zstd); this design leaves it out. That trade is the owner's to make.
 
 Kana is in tier 1 because consumers show text they did not write, such as
 book titles taken from people's files, and Japanese ones are common. Without
 it such a title mixes a fallback face's kana with 文楷's kanji until tier 2
 arrives. It is 205 characters, 0.08 MB.
 
-The common set is read from Python's own `big5` and `gb2312` codecs: no
-character list to download or pin, and it changes only if a standard does.
-Big5's level 1 is Taiwan's 常用字 of the time, and GB2312's level 1 covers
-about 99.7% of running Simplified text. Big5 level 1 has 裏, but not the
-old forms an almanac prints (説, 絶, 衆 and the like): those come with
-tier 2.
-
-Measured with fonttools 4.69 on 0.3.1's fonts. Tier 1 adds 18.3 MB to the
+Measured with fonttools 4.69 on 0.3.1's fonts. Tier 1 adds 19.6 MB to the
 repository.
 
 ### 2. Only tier 0 stays in the manifest
@@ -159,26 +172,36 @@ one warning if it builds before `load` was called.
 
 ### 5. Until tier 1 is in, on the web
 
-For the time it takes tier 1 to arrive (about 4.7 MB compressed for a
-Traditional page),
-the following holds:
+For the time it takes tier 1 to arrive (about 5.1 MB compressed for a
+Traditional page), the following holds:
 
 - Latin draws in 文楷.
 - Chinese falls through to Flutter's own fallback: Noto from
-  `fontFallbackBaseUrl`, gstatic unless the page sets it, in 黑體.
+  `fontFallbackBaseUrl`, gstatic unless the page sets it, in 黑體. So
+  does a character outside the common set while tier 2 is on its way.
 
 An app that does not want that frame can hold its content until
-`WabFontLoader.loaded(WabFontTier.common)` completes, showing only paper. That is the app's
-choice; the kit does not decide it.
+`WabFontLoader.loaded(WabFontTier.common)` completes, showing only
+paper. That is the app's choice; the kit does not decide it.
 
 ## What this costs and changes
 
 - **Breaking, 0.4.0.** An app that does not call `WabFontLoader.load()`
   draws Chinese in system fonts. Every consumer needs the call in `main`.
   The debug warning names it, and the CHANGELOG says it first.
-- The repository grows by 18.3 MB, for tier 1. App bundles are unchanged
+- The repository grows by 19.6 MB, for tier 1. App bundles are unchanged
   on Android and Linux. On the web, tier 1 is added to what the page
   downloads after the first frame.
+- **Requests to a third-party host, on the web.** In 0.3.1 every face was
+  in before the first frame, so Flutter's own fallback had nothing to
+  fetch. Now, until tier 1 is in, and for characters outside it until
+  tier 2 is in, the engine fetches Noto CJK slices from
+  `fontFallbackBaseUrl`, which is fonts.gstatic.com unless the page sets
+  it. Those requests go to another host and compete with tier 1 for
+  bandwidth. A consumer that does not want them sets its own
+  `fontFallbackBaseUrl`, or holds its content until
+  `loaded(WabFontTier.common)` (§5). The CHANGELOG says so beside the
+  breaking change.
 - On native, a face that `FontLoader` registers is held in memory, where
   a manifest face is read from the bundle. The implementation PR measures
   resident memory and time to first frame on Linux and on a phone,
@@ -206,7 +229,7 @@ choice; the kit does not decide it.
   `WabFontLoader` (in `runAsync`):
   - A character in the common set draws the same pixels through tier 1
     alone as through tier 2 alone, in both faces.
-  - A character outside it, such as 説, draws in 正楷 once tier 2 is in.
+  - A character outside it, such as 綫, draws in 正楷 once tier 2 is in; 説, 爲 and 裏 draw in 正楷 from tier 1 alone.
   - Each chain lists its tiers in the order above.
   - Kana (カ) on the default chain draws in 文楷 from tier 1 alone.
   - With one face's asset missing from the bundle, `load` does not throw,
@@ -215,6 +238,9 @@ choice; the kit does not decide it.
     other.
 - `tool/build_fonts.sh` fails unless each tier-1 character set is a
   subset of its tier-2 font's.
+- The catalogue's Android APK and Linux bundle are the same size as
+  0.3.1's, to within the Latin cut: the evidence that `platforms: [web]`
+  keeps tier 1 out of them, which the design depends on.
 - The catalogue's web release build is served compressed. The PR reports
   the bytes and the time before its first frame, against 0.3.1, and
   screenshots before and after tier 1 arrives.
