@@ -1,8 +1,8 @@
 # Design: the Chinese faces in tiers
 
-Status: proposed, for #3's last open item (the subset script). This file
-is replaced by ARCHITECTURE.md's font section when the change it describes
-lands.
+Status: direction approved by the owner (2026-12-17), to be built; for
+#3's last open item (the subset script). This file is replaced by
+ARCHITECTURE.md's font section when the change it describes lands.
 
 ## The problem
 
@@ -61,7 +61,7 @@ Even so, some forms Traditional text on the mainland writes are not in the
 common set: 綫, 鷄 and 寃 (JIS level 2), and 靑 and 淸. They come with
 tier 2. Until then they fall to the fallback described in §5, in 黑體 inside
 a 楷 line. JIS level 2 would bring 綫, 鷄 and 寃, at 0.9 MB more of 正楷
-(zstd); this design leaves it out. That trade is the owner's to make.
+(zstd); the owner chose to leave it out (2026-12-17).
 
 Kana is in tier 1 because consumers show text they did not write, such as
 book titles taken from people's files, and Japanese ones are common. Without
