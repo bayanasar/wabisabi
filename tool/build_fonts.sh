@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # build_fonts.sh — regenerate the bundled font set in assets/fonts/.
 #
-# wabisabi bundles FULL charsets so consumers never depend on system fonts:
+# wabisabi bundles FULL charsets so consumers never depend on system fonts,
+# and cuts smaller tiers from them (tool/cut_font_tiers.py) so the web need
+# not wait for the full ones:
 #   WabZhengKai-Regular.ttf
 #                        全字庫正楷體 (TW-Kai, Ministry of Digital Affairs) —
 #                        the default face for Traditional Chinese, cut to its
@@ -15,6 +17,10 @@
 #   WabKai-Medium.ttf    LXGW WenKai TC Medium — display / heavier weights
 #   WabMono-*.ttf        JetBrains Mono static 400/500 — code, latin labels
 #                        (SIL OFL 1.1)
+#   WabKaiLatin-*.ttf    文楷's Latin, the only Kai in the manifest
+#   WabZhengKaiCommon-Regular.ttf, WabKaiCommon-*.ttf
+#                        the hanzi in common use, with CJK punctuation and
+#                        kana; registered on the web before the full faces
 #
 # Requirements: curl, unzip, python3 with fonttools (`pip install fonttools`).
 # Usage: tool/build_fonts.sh   (writes into assets/fonts/, needs network)
@@ -31,6 +37,9 @@ WENKAI_VER=v1.522
 # A different archive stops the build. Look at the new font and its notice
 # before taking it, then update the hash.
 TWKAI_ZIP_SHA256=c602f1518f496252184ffd38f3cc8dc0a2d50fef4815e9340edda71dd501920f
+# OpenCC's data/dictionary/STCharacters.txt (Apache-2.0) at this commit.
+OPENCC_COMMIT=fae2a0a911c30764e669a7d8b0591cd8e852934a
+OPENCC_ST_SHA256=a0ca1601c70648cf48b33c3c6210ccbecc5c7eead4b4c3daf76587ba2c03582b
 WENKAI=https://github.com/lxgw/LxgwWenKaiTC/releases/download/$WENKAI_VER
 GF=https://github.com/google/fonts/raw/main
 
@@ -112,6 +121,19 @@ with open(licence, 'w', encoding='utf-8') as f:
             'https://openfontlicense.org\n\n\n' + body)
 print(f'WabZhengKai: {len(keep)} characters')
 PY
+
+echo "== cut the smaller tiers =="
+# OpenCC's Simplified-to-Traditional table chooses the Traditional forms of
+# GB2312's level 1 for the common cut. Only the choice of characters comes
+# from it; nothing of it is shipped. Pinned by commit and hash.
+curl -sL -o "$WORK/STCharacters.txt" \
+  "https://raw.githubusercontent.com/BYVoid/OpenCC/$OPENCC_COMMIT/data/dictionary/STCharacters.txt"
+actual=$(python -c 'import hashlib, sys; print(hashlib.sha256(open(sys.argv[1], "rb").read()).hexdigest())' "$WORK/STCharacters.txt")
+if [ "$actual" != "$OPENCC_ST_SHA256" ]; then
+  echo "STCharacters.txt is not the pinned table (sha256 $actual); see OPENCC_ST_SHA256" >&2
+  exit 1
+fi
+python tool/cut_font_tiers.py "$OUT" "$WORK/STCharacters.txt"
 
 echo "== instance static weights =="
 python -m fontTools.varLib.instancer "$WORK/JetBrainsMono-var.ttf" wght=400 -o "$OUT/WabMono-Regular.ttf"
