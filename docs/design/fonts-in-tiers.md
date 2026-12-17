@@ -1,0 +1,184 @@
+# Design: the Chinese faces in tiers
+
+Status: proposed, for #3's last open item (the subset script). This file
+is replaced by ARCHITECTURE.md's font section when the change it describes
+lands.
+
+## The problem
+
+Flutter's web engine downloads every face in `FontManifest.json` before it
+draws the first frame (`initializeEngineServices` awaits
+`_downloadAssetFonts`, Flutter 3.47.2). Since 0.3.1 the manifest holds
+64.5 MB of fonts:
+
+| face | raw | brotli | zstd | gzip |
+|---|---|---|---|---|
+| WabZhengKai (正楷, every BMP hanzi it has) | 34.03 MB | 17.26 | 18.12 | 18.39 |
+| WabKai Regular (文楷) | 15.27 MB | 7.79 | 8.26 | 8.83 |
+| WabKai Medium (文楷) | 15.03 MB | 8.15 | 8.58 | 8.98 |
+| WabMono ×2 | 0.23 MB | 0.10 | 0.11 | 0.10 |
+
+So a consuming web page shows nothing until about 33 MB has crossed the
+wire, even with the server compressing it, and 64.5 MB without. One
+consuming app already works around it in its own copy of the kit: a Latin
+cut before the first frame, the whole of 文楷 loaded afterwards.
+
+Android and Linux read the same faces from the app bundle, so their first
+frame does not wait on them; there the cost is bundle size, which this
+design does not change.
+
+## The design
+
+### 1. Three tiers, cut from the same files
+
+Every tier is cut by `tool/build_fonts.sh` from the same source font in
+the same run, so a character is the same glyph in whichever tier draws it.
+
+| tier | families | what | raw | brotli |
+|---|---|---|---|---|
+| 0, in the manifest | `WabKaiLatin` (400, 500), `WabMono` | 文楷's Latin: Basic Latin, Latin-1, Latin Extended-A, the pinyin vowels of Extended-B, general punctuation, currency, letterlike forms, arrows (502 characters) | 0.13 MB a weight | 0.05 |
+| 1, common | `WabZhengKaiCommon`, `WabKaiCommon` (400, 500) | the hanzi of Big5 level 1 (5,401) and GB2312 level 1 (3,755), 6,722 together, plus the CJK punctuation, full-width and bopomofo blocks 正楷 is already cut to | 正楷 8.69 MB, 文楷 4.75 / 4.70 MB | 正楷 4.16, 文楷 2.35 / 2.43 |
+| 2, full | `WabZhengKai`, `WabKai` (400, 500) | as in 0.3.1 | as above | as above |
+
+The common set is read from Python's own `big5` and `gb2312` codecs: no
+character list to download or pin, and it changes only if a standard does.
+Big5's level 1 is Taiwan's 常用字 of the time, and GB2312's level 1 covers
+about 99.7% of running Simplified text. Big5 level 1 has 裏, but not the
+old forms an almanac prints (説, 絶, 衆 and the like): those come with
+tier 2.
+
+Measured with fonttools 4.69 on 0.3.1's fonts. Tier 1 adds 18.1 MB to the
+repository.
+
+### 2. Only tier 0 stays in the manifest
+
+The pubspec's `fonts:` declares only `WabKaiLatin` and `WabMono`, so a web
+page waits for about 0.5 MB of fonts (0.2 MB compressed) before its first
+frame.
+
+The other faces become package assets under `assets/fonts/`, with
+Flutter's per-platform asset filter (`platforms:`, which applies to a
+package's assets too):
+
+- Tier 1 files are listed for `web` only: Android and Linux never need
+  them, so their bundles do not grow.
+- Tier 2 files are listed for every platform.
+
+### 3. The chains name every tier, in order
+
+A chain lists the same face's tiers one after another, smallest first. A
+family that is not registered yet is skipped, and the next tier down
+draws the same glyph:
+
+```
+kWabKaiFallback      = [WabZhengKaiCommon, WabZhengKai,
+                        WabKaiLatin, WabKaiCommon, WabKai, …system]
+kWabHansKaiFallback  = [WabKaiLatin, WabKaiCommon, WabKai, …system]
+kWabMonoFallback     = [WabMono, WabZhengKaiCommon, WabZhengKai,
+                        WabKaiLatin, WabKaiCommon, WabKai, …system]
+```
+
+The display chains start the same way, with 文楷's tiers and then the
+system 行楷 names as today.
+
+The constant names stay the same, and so does `kWabKaiFamily`
+(`WabZhengKai`). 正楷 still draws every hanzi it has, and Latin still
+comes from 文楷.
+
+### 4. `WabFontLoader` registers tiers 1 and 2
+
+```dart
+abstract final class WabFontLoader {
+  /// Registers the kit's Chinese faces, each family as it arrives, and
+  /// completes when all of them are in. Call it once from main(); calling
+  /// it again returns the same future.
+  static Future<void> load({
+    bool simplified = false, // 文楷's tiers before 正楷's
+    bool full = true,        // tier 2 on the web too
+    bool display = true,     // 文楷 Medium
+    AssetBundle? bundle,
+  });
+
+  /// Completes once tier 1 is in on the web; elsewhere with [load].
+  static Future<void> get common;
+}
+```
+
+- On the web it loads the chain's own common cut first (正楷's, or 文楷's
+  with `simplified`), then the other common cut, then the full faces,
+  Medium last. It uses `FontLoader`, whose `loadFontFromList` sends the
+  engine's font-change message, so text already on screen is laid out
+  again in the new face.
+- On Android and Linux there is no network: it loads tier 2 straight from
+  the bundle.
+
+An app calls it once:
+
+```dart
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final fonts = WabFontLoader.load();
+  if (!kIsWeb) await fonts; // read from the bundle, before the first frame
+  runApp(const App());
+}
+```
+
+The loader is never started implicitly, for example by
+`WabTypographyScope`. If it were, a widget test would start reading
+64 MB of assets, and a font arriving partway through a later test would
+change that test's pixels. In debug builds, `WabTypographyScope` prints
+one warning if it builds before `load` was called.
+
+### 5. Until tier 1 is in, on the web
+
+For the time it takes tier 1 to arrive (4.2 MB for a Traditional page),
+the following holds:
+
+- Latin draws in 文楷.
+- Chinese falls through to Flutter's own fallback: Noto from
+  `fontFallbackBaseUrl`, gstatic unless the page sets it, in 黑體.
+
+An app that does not want that frame can hold its content until
+`WabFontLoader.common` completes, showing only paper. That is the app's
+choice; the kit does not decide it.
+
+## What this costs and changes
+
+- **Breaking, 0.4.0.** An app that does not call `WabFontLoader.load()`
+  draws Chinese in system fonts. Every consumer needs the call in `main`.
+  The debug warning names it, and the CHANGELOG says it first.
+- The repository grows by 18.1 MB, for tier 1. App bundles are unchanged
+  on Android and Linux. On the web, tier 1 is added to what the page
+  downloads after the first frame.
+- On native, a face that `FontLoader` registers is held in memory, where
+  a manifest face is read from the bundle. The implementation PR measures
+  resident memory and time to first frame on Linux and on a phone,
+  against 0.3.1. If either is materially worse, tier 2 stays in the
+  manifest for native, with `platforms:` on the web copies instead.
+
+## What it leaves for later
+
+- **Per-app cuts.** A tool that cuts an app's own strings (its ARB files)
+  from the kit's faces into a family the chains name first (`WabUi`, an
+  unregistered family otherwise skipped). The first frame would then draw
+  the app's labels in 正楷 for about 100–300 KB. It is only worth building
+  if the gap in §5 shows in practice.
+- **Dropping 文楷 Medium** (15 MB in every bundle; the engine emboldens
+  a face that lacks a weight, as it already does for 正楷). Here it
+  only moves behind the loader and stops blocking the web.
+- **woff2.** It would make tier 2 smaller still. Whether this engine's
+  font loading takes woff2 is not checked here.
+
+## How the implementation is checked
+
+- `test/font_fallback_test.dart` checks, with the faces loaded through
+  `WabFontLoader` (in `runAsync`):
+  - A character in the common set draws the same pixels through tier 1
+    alone as through tier 2 alone, in both faces.
+  - A character outside it, such as 説, draws in 正楷 once tier 2 is in.
+  - Each chain lists its tiers in the order above.
+- `tool/build_fonts.sh` fails unless each tier-1 character set is a
+  subset of its tier-2 font's.
+- The catalogue's web release build is served compressed. The PR reports
+  the bytes and the time before its first frame, against 0.3.1, and
+  screenshots before and after tier 1 arrives.
