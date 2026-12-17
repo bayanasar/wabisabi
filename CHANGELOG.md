@@ -16,8 +16,9 @@
   from `fontFallbackBaseUrl`, which is fonts.gstatic.com unless the page
   sets its own. An app that does not want those requests sets its own
   URL. Waiting for `WabFontLoader.loaded(WabFontTier.common)` before
-  showing its content avoids the placeholders, not the requests: a rarer
-  character can still ask for Noto until the full faces arrive.
+  showing its content avoids the placeholders for the characters that
+  tier holds, not the requests: a rarer character can still show a
+  placeholder and ask for Noto until the full faces arrive.
 - Flutter 3.41 or later, for per-platform assets.
 
 ### Added
