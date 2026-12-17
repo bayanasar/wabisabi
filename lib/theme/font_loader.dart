@@ -65,10 +65,21 @@ abstract final class WabFontLoader {
   /// Off the web there are no common cuts, so [WabFontTier.common]
   /// completes with [WabFontTier.full]. A tier [load] was told to skip
   /// completes with false.
-  static Future<bool> loaded(WabFontTier tier) => switch (tier) {
-        WabFontTier.common => _common.future,
-        WabFontTier.full => _full.future,
-      };
+  ///
+  /// Call [load] first: until it is called this never completes, and an app
+  /// awaiting it before `runApp` would wait for ever. A debug build asserts
+  /// it.
+  static Future<bool> loaded(WabFontTier tier) {
+    assert(
+      _started,
+      'WabFontLoader.loaded was awaited before WabFontLoader.load was '
+      'called; call load() first, from main.',
+    );
+    return switch (tier) {
+      WabFontTier.common => _common.future,
+      WabFontTier.full => _full.future,
+    };
+  }
 
   /// Starts registering the kit's Chinese faces. Calling it again does
   /// nothing. It never throws: a face that fails to load is reported

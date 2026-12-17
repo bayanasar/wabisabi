@@ -209,4 +209,11 @@ void main() {
       expect(bundle.asked, hasLength(6));
     });
   });
+
+  test('awaiting a tier before load is a debug assertion', () {
+    expect(
+      () => WabFontLoader.loaded(WabFontTier.full),
+      throwsA(isA<AssertionError>()),
+    );
+  });
 }
