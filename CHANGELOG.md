@@ -14,9 +14,10 @@
   common cuts arrive, and for rarer characters until the full faces do,
   Flutter falls back on its own: placeholder glyphs at first, then Noto
   from `fontFallbackBaseUrl`, which is fonts.gstatic.com unless the page
-  sets its own. An app that does not want
-  those requests sets its own URL, or waits for
-  `WabFontLoader.loaded(WabFontTier.common)` before showing its content.
+  sets its own. An app that does not want those requests sets its own
+  URL. Waiting for `WabFontLoader.loaded(WabFontTier.common)` before
+  showing its content avoids the placeholders, not the requests: a rarer
+  character can still ask for Noto until the full faces arrive.
 - Flutter 3.41 or later, for per-platform assets.
 
 ### Added

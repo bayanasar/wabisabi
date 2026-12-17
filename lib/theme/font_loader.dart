@@ -92,7 +92,7 @@ abstract final class WabFontLoader {
     unawaited(
       _run(
         plan(
-          web: kIsWeb,
+          web: debugWeb ?? kIsWeb,
           simplified: simplified,
           full: full,
           display: display,
@@ -145,55 +145,84 @@ abstract final class WabFontLoader {
     Map<WabFontTier, List<_Face>> plan,
     AssetBundle bundle,
   ) async {
-    final common = plan[WabFontTier.common]!;
-    final full = plan[WabFontTier.full]!;
-    final commonOk = await _loadAll(common, bundle);
-    if (common.isNotEmpty) {
-      _common.complete(commonOk);
+    try {
+      final common = plan[WabFontTier.common]!;
+      final full = plan[WabFontTier.full]!;
+      final commonOk = await _loadAll(common, bundle);
+      if (common.isNotEmpty) {
+        _common.complete(commonOk);
+      }
+      if (full.isEmpty) {
+        return;
+      }
+      final fullOk = await _loadAll(full, bundle);
+      if (!_common.isCompleted) {
+        _common.complete(fullOk);
+      }
+      _full.complete(fullOk);
+    } finally {
+      // Whatever went wrong, an app awaiting a tier is never left waiting.
+      if (!_common.isCompleted) {
+        _common.complete(false);
+      }
+      if (!_full.isCompleted) {
+        _full.complete(false);
+      }
     }
-    if (full.isEmpty) {
-      _full.complete(false);
-      return;
-    }
-    final fullOk = await _loadAll(full, bundle);
-    if (!_common.isCompleted) {
-      _common.complete(fullOk);
-    }
-    _full.complete(fullOk);
   }
 
-  static Future<bool> _loadAll(
-    List<_Face> faces,
-    AssetBundle bundle,
-  ) async {
+  static Future<bool> _loadAll(List<_Face> faces, AssetBundle bundle) async {
     var ok = true;
     for (final face in faces) {
       try {
         await (FontLoader(face.family)..addFont(bundle.load(face.asset)))
             .load();
-        _registered.value = {..._registered.value, face.family};
       } catch (error, stack) {
         ok = false;
-        FlutterError.reportError(
-          FlutterErrorDetails(
-            exception: error,
-            stack: stack,
-            library: 'wabisabi',
-            context: ErrorDescription(
-              'while registering ${face.family} from ${face.asset}',
-            ),
-          ),
+        _report(
+          error,
+          stack,
+          'while registering ${face.family} from ${face.asset}',
         );
+        continue;
+      }
+      try {
+        _registered.value = {..._registered.value, face.family};
+      } catch (error, stack) {
+        _report(error, stack, 'while telling listeners of ${face.family}');
       }
     }
     return ok;
   }
+
+  /// Reports through [FlutterError.reportError]; an app's handler that
+  /// throws in turn does not stop the faces still to load.
+  static void _report(Object error, StackTrace stack, String context) {
+    try {
+      FlutterError.reportError(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'wabisabi',
+          context: ErrorDescription(context),
+        ),
+      );
+    } catch (_) {
+      // Nothing more can be told.
+    }
+  }
+
+  /// Whether [load] plans for the web, for a test of the web's order;
+  /// null means the platform's own answer, [kIsWeb].
+  @visibleForTesting
+  static bool? debugWeb;
 
   /// Forgets that [load] was called, for a test that calls it again. The
   /// engine keeps the families already registered.
   @visibleForTesting
   static void debugReset() {
     _started = false;
+    debugWeb = null;
     _common = Completer<bool>();
     _full = Completer<bool>();
     _registered.value = const {};

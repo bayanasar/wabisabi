@@ -71,9 +71,11 @@ hanzi in common use, about 5 MB compressed for 正楷. The full faces follow.
 Until the common cut arrives, and for rarer characters until the full face
 does, Flutter falls back on its own: placeholder glyphs at first, then
 Noto, which it fetches from `fontFallbackBaseUrl`: fonts.gstatic.com unless
-the page sets its own. An
-app that would rather show nothing can wait for
-`WabFontLoader.loaded(WabFontTier.common)`.
+the page sets its own. An app that must make no request to a third-party
+host sets `fontFallbackBaseUrl` to a host of its own: waiting for
+`WabFontLoader.loaded(WabFontTier.common)` holds the page back only until
+the common cuts are in, and a rarer character after that still asks for
+Noto.
 
 The package bundles its own faces so consumers never depend on a system font:
 

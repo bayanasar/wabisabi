@@ -164,4 +164,49 @@ void main() {
       );
     });
   });
+
+  testWidgets('a handler that throws does not stop the rest', (tester) async {
+    await tester.runAsync(() async {
+      final onError = FlutterError.onError;
+      FlutterError.onError = (details) => throw StateError('the app\'s own');
+      addTearDown(() => FlutterError.onError = onError);
+
+      WabFontLoader.load(
+        bundle: _DiskBundle(missing: '$_fonts/WabZhengKai-Regular.ttf'),
+      );
+
+      expect(await WabFontLoader.loaded(WabFontTier.full), isFalse);
+      expect(await WabFontLoader.loaded(WabFontTier.common), isFalse);
+      expect(WabFontLoader.registered.value, {_wenKai});
+    });
+  });
+
+  testWidgets('on the web, a common cut that fails leaves the full faces', (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      final reported = <FlutterErrorDetails>[];
+      final onError = FlutterError.onError;
+      FlutterError.onError = reported.add;
+      addTearDown(() => FlutterError.onError = onError);
+
+      WabFontLoader.debugWeb = true;
+      final bundle = _DiskBundle(
+        missing: '$_fonts/WabZhengKaiCommon-Regular.ttf',
+      );
+      WabFontLoader.load(bundle: bundle);
+
+      expect(await WabFontLoader.loaded(WabFontTier.common), isFalse);
+      expect(await WabFontLoader.loaded(WabFontTier.full), isTrue);
+      expect(WabFontLoader.registered.value, {
+        '${_wenKai}Common',
+        _zhengKai,
+        _wenKai,
+      });
+      expect(reported, hasLength(1));
+      // The common cuts first, the chain's own before the other.
+      expect(bundle.asked.first, '$_fonts/WabZhengKaiCommon-Regular.ttf');
+      expect(bundle.asked, hasLength(6));
+    });
+  });
 }

@@ -176,8 +176,11 @@ run, so that a character is the same glyph in every tier:
   until tier 2 is, Flutter falls back on its own: placeholder glyphs at
   first, then Noto from `fontFallbackBaseUrl` (gstatic unless the page sets
   its own). On the catalogue at 20 Mbit/s, the first second after the page
-  appears shows placeholders, and 正楷's common cut is in by the fourth. An app can hold its content until
-  `WabFontLoader.loaded(WabFontTier.common)` instead.
+  appears shows placeholders, and 正楷's common cut is in by the fourth.
+  An app can hold its content until
+  `WabFontLoader.loaded(WabFontTier.common)`, but a character outside
+  tier 1 still asks for Noto while tier 2 loads; only a
+  `fontFallbackBaseUrl` of the app's own keeps every request off gstatic.
 
 `tool/build_fonts.sh` regenerates all of them; 全字庫正楷體 comes from an
 unversioned URL, so the script pins its archive by sha256. This is ~84 MB in
