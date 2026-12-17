@@ -6,7 +6,8 @@ version: 0.3.1
 
 environment:
   sdk: ">=3.0.0 <4.0.0"
-  flutter: ">=3.10.0"
+  # 3.41 brings per-platform assets (`platforms:`), which the fonts need.
+  flutter: ">=3.41.0"
 
 dependencies:
   flutter:
@@ -23,24 +24,20 @@ dev_dependencies:
 # The following section is specific to Flutter.
 flutter:
 
-  # Bundled fonts — full charsets, no system-font dependency for consumers.
-  # All SIL OFL 1.1 (TW-Kai under the OFL option its notice offers);
-  # licenses in assets/fonts/OFL-*.txt.
-  # Regenerate with tool/build_fonts.sh. Referenced as
-  # 'packages/wabisabi/WabKai' etc. (see the fallback chains in wab_theme.dart).
+  # Bundled fonts, all SIL OFL 1.1 (TW-Kai under the OFL option its notice
+  # offers); licenses in assets/fonts/OFL-*.txt. Regenerate with
+  # tool/build_fonts.sh. See ARCHITECTURE.md, "Fonts in three tiers".
+  #
+  # Only the small faces are in the manifest: the web downloads every face
+  # there before its first frame. The Chinese faces are assets, which
+  # WabFontLoader registers once the app calls it from main().
   fonts:
-    # 正楷 — 全字庫正楷體 (TW-Kai), the default face, cut to Big5's hanzi
-    # and CJK punctuation; no Latin. WabKai below draws what it lacks.
-    - family: WabZhengKai
+    # 文楷's Latin (tier 0). Referenced as 'packages/wabisabi/WabKaiLatin'.
+    - family: WabKaiLatin
       fonts:
-        - asset: assets/fonts/WabZhengKai-Regular.ttf
-    # 正楷帶行意 — LXGW WenKai TC (霞鶩文楷 TC), 繁簡全覆蓋 25k+ 字.
-    # Medium (500) stands in for bold; heavier FontWeights resolve to it.
-    - family: WabKai
-      fonts:
-        - asset: assets/fonts/WabKai-Regular.ttf
+        - asset: assets/fonts/WabKaiLatin-Regular.ttf
           weight: 400
-        - asset: assets/fonts/WabKai-Medium.ttf
+        - asset: assets/fonts/WabKaiLatin-Medium.ttf
           weight: 500
     # Monospace face (JetBrains Mono, static instances) — code, latin labels.
     - family: WabMono
@@ -49,3 +46,20 @@ flutter:
           weight: 400
         - asset: assets/fonts/WabMono-Medium.ttf
           weight: 500
+
+  assets:
+    # Tier 1, the common cuts: on the web only, where the full faces would
+    # take long to arrive. Android and Linux read the full faces from the
+    # bundle at once.
+    - path: assets/fonts/WabZhengKaiCommon-Regular.ttf
+      platforms: [web]
+    - path: assets/fonts/WabKaiCommon-Regular.ttf
+      platforms: [web]
+    - path: assets/fonts/WabKaiCommon-Medium.ttf
+      platforms: [web]
+    # Tier 2, the full faces. 正楷 — 全字庫正楷體 (TW-Kai), cut to its BMP
+    # hanzi and CJK punctuation; no Latin. 正楷帶行意 — LXGW WenKai TC
+    # (霞鶩文楷 TC), 繁簡全覆蓋, Medium (500) standing in for bold.
+    - assets/fonts/WabZhengKai-Regular.ttf
+    - assets/fonts/WabKai-Regular.ttf
+    - assets/fonts/WabKai-Medium.ttf

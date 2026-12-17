@@ -4,17 +4,32 @@ import '../tokens/spacing.dart';
 import 'wab_colors.dart';
 import 'type_scale.dart';
 
-/// Kai fallback chain — the face for all text, and the default. First entry
-/// is the bundled 全字庫正楷體 (TW-Kai, pubspec family `WabZhengKai`), cut to
-/// its hanzi in the BMP and CJK punctuation, so Chinese is drawn in it. It has
-/// no Latin and nothing past the BMP: those come from LXGW WenKai TC next
+/// Each Chinese face in tiers, full face first: the full face, its common
+/// cut, and for 文楷 its Latin cut. A tier not registered yet is skipped and
+/// the next draws the same glyph; once the full face is in, a line is drawn
+/// in it alone. The full faces and common cuts are registered by
+/// `WabFontLoader`; the Latin cut is in the manifest.
+const List<String> _zhengKaiTiers = [
+  'packages/wabisabi/WabZhengKai',
+  'packages/wabisabi/WabZhengKaiCommon',
+];
+const List<String> _wenKaiTiers = [
+  'packages/wabisabi/WabKai',
+  'packages/wabisabi/WabKaiCommon',
+  'packages/wabisabi/WabKaiLatin',
+];
+
+/// Kai fallback chain — the face for all text, and the default. First is
+/// the bundled 全字庫正楷體 (TW-Kai, family `WabZhengKai`), cut to its hanzi
+/// in the BMP and CJK punctuation, so Chinese is drawn in it. It has no
+/// Latin and nothing past the BMP: those come from LXGW WenKai TC next
 /// (霞鶩文楷, family `WabKai`, 繁簡全覆蓋), so consumers need no system fonts
-/// at all. 正楷 — no 宋體, no 黑體.
+/// at all. 正楷 — no 宋體, no 黑體. Each face is listed in its tiers.
 ///
 /// For Simplified Chinese in 文楷 use [kWabHansKaiFallback].
 /// The system names below are pure last-resort fallbacks.
 const List<String> kWabKaiFallback = [
-  'packages/wabisabi/WabZhengKai',
+  ..._zhengKaiTiers,
   ...kWabHansKaiFallback,
 ];
 
@@ -22,7 +37,7 @@ const List<String> kWabKaiFallback = [
 /// Simplified form, so a Simplified line is drawn in one face. 正楷帶行意.
 /// The system names below are pure last-resort fallbacks.
 const List<String> kWabHansKaiFallback = [
-  'packages/wabisabi/WabKai',
+  ..._wenKaiTiers,
   'Kaiti SC',
   'STKaiti',
   'KaiTi',
@@ -35,7 +50,7 @@ const List<String> kWabHansKaiFallback = [
 /// meant to be used with FontWeight.w600+ so the Medium master reads as
 /// 行意重筆; then system Kai faces; then the kai chain.
 const List<String> kWabDisplayFallback = [
-  'packages/wabisabi/WabKai',
+  ..._wenKaiTiers,
   'Xingkai SC',
   'STXingkai',
   'HanziPen SC',
@@ -45,7 +60,7 @@ const List<String> kWabDisplayFallback = [
 /// Display chain for Simplified Chinese: as [kWabDisplayFallback], ending in
 /// [kWabHansKaiFallback] rather than the default chain.
 const List<String> kWabHansDisplayFallback = [
-  'packages/wabisabi/WabKai',
+  ..._wenKaiTiers,
   'Xingkai SC',
   'STXingkai',
   'HanziPen SC',
@@ -60,8 +75,8 @@ const List<String> kWabHansDisplayFallback = [
 /// The system names below are pure last-resort fallbacks.
 const List<String> kWabMonoFallback = [
   'packages/wabisabi/WabMono',
-  'packages/wabisabi/WabZhengKai',
-  'packages/wabisabi/WabKai',
+  ..._zhengKaiTiers,
+  ..._wenKaiTiers,
   'JetBrains Mono',
   'SF Mono',
   'SFMono-Regular',
@@ -75,7 +90,7 @@ const List<String> kWabMonoFallback = [
 /// 霞鶩文楷, as [kWabHansKaiFallback].
 const List<String> kWabHansMonoFallback = [
   'packages/wabisabi/WabMono',
-  'packages/wabisabi/WabKai',
+  ..._wenKaiTiers,
   'JetBrains Mono',
   'SF Mono',
   'SFMono-Regular',

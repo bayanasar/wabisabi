@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'font_loader.dart';
 import 'wab_theme.dart';
 
 /// Registered package family names. Use these as the primary family; fallback
@@ -95,8 +96,21 @@ class WabTypographyScope extends StatelessWidget {
 
   final Widget child;
 
+  static var _warned = false;
+
   @override
   Widget build(BuildContext context) {
+    assert(() {
+      if (!WabFontLoader.started && !_warned) {
+        _warned = true;
+        debugPrint(
+          'wabisabi: WabTypographyScope built before WabFontLoader.load() was '
+          'called, so Chinese is drawn in system fonts. Call '
+          'WabFontLoader.load() once from main().',
+        );
+      }
+      return true;
+    }());
     final fonts = simplified ? WabFonts.simplified : WabFonts.standard;
     final family = fonts.kaiFamily;
     final fallback = fonts.kaiFallback;

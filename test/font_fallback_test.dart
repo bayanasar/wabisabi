@@ -35,11 +35,19 @@ Future<Uint8List> _pixels(String text, TextStyle style) async {
 }
 
 void main() {
-  // One load per test file: the engine keeps a family once loaded.
+  // One load per test file: the engine keeps a family once loaded. Every
+  // tier the chains name is loaded, as on a page where all have arrived: a
+  // family the test engine does not know is drawn in its own test font.
   Future<void> loadAll() async {
     await _load(kWabMonoFamily, 'WabMono-Regular.ttf');
     await _load(kWabKaiFamily, 'WabZhengKai-Regular.ttf');
     await _load(kWabHansKaiFamily, 'WabKai-Regular.ttf');
+    await _load(
+      'packages/wabisabi/WabZhengKaiCommon',
+      'WabZhengKaiCommon-Regular.ttf',
+    );
+    await _load('packages/wabisabi/WabKaiCommon', 'WabKaiCommon-Regular.ttf');
+    await _load('packages/wabisabi/WabKaiLatin', 'WabKaiLatin-Regular.ttf');
   }
 
   // The faces alone, with no chain to fall back on.
@@ -114,6 +122,51 @@ void main() {
       expect(await _pixels('g', mono), isNot(await _pixels('g', wenKai)));
       expect(await _pixels('事', mono), await _pixels('事', zhengKai));
       expect(await _pixels('事', hansMono), await _pixels('事', wenKai));
+    });
+  });
+
+  testWidgets('each tier draws a character as the full face does', (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      await loadAll();
+      const zhengKaiCommon = TextStyle(
+        fontFamily: 'packages/wabisabi/WabZhengKaiCommon',
+        fontSize: 32,
+      );
+      const wenKaiCommon = TextStyle(
+        fontFamily: 'packages/wabisabi/WabKaiCommon',
+        fontSize: 32,
+      );
+      const wenKaiLatin = TextStyle(
+        fontFamily: 'packages/wabisabi/WabKaiLatin',
+        fontSize: 32,
+      );
+
+      // Common forms of Taiwan, the mainland and Japan, in both cuts: Big5's
+      // 事 and 裡, GB2312's 从, the mainland's 裏 and 爲, Japan's 説 and 産.
+      for (final form in ['事', '裡', '从', '裏', '爲', '説', '産']) {
+        expect(
+          await _pixels(form, zhengKaiCommon),
+          await _pixels(form, zhengKai),
+          reason: form,
+        );
+        expect(
+          await _pixels(form, wenKaiCommon),
+          await _pixels(form, wenKai),
+          reason: form,
+        );
+      }
+      // Kana, which 文楷 has and 正楷 does not.
+      expect(await _pixels('カ', wenKaiCommon), await _pixels('カ', wenKai));
+      expect(await _pixels('g', wenKaiLatin), await _pixels('g', wenKai));
+
+      // 綫 is left to the full face (JIS level 2): the common cut has none,
+      // so it falls to the test font.
+      expect(
+        await _pixels('綫', zhengKaiCommon),
+        isNot(await _pixels('綫', zhengKai)),
+      );
     });
   });
 

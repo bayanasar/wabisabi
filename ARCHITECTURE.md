@@ -121,20 +121,69 @@ thins out on a screen, and muted ink makes it worse, so the two rungs under
   The example may use ordinary content imagery to demonstrate image widgets.
 - **No external runtime packages.** A design system that pulls in dependencies
   exports them to every consuming app.
-- **Fonts bundled at full charset, behind one cut face.** `assets/fonts/WabKai-*.ttf`
-  is LXGW WenKai TC uncut, ~15 MB each, so 繁/簡 coverage never falls back to a
-  system face. The default face in front of it, `WabZhengKai-Regular.ttf`, is
-  全字庫正楷體 cut to its BMP hanzi (~34 MB; a cut to Big5's was ~19 MB but
-  left out forms Traditional text writes): what the cut leaves out falls to
-  the uncut WabKai, never to the system. The cut has Simplified forms too, so
-  a Simplified line on the default chain is one face; a Simplified app that
-  wants 文楷 takes the chains that start at WabKai. No component
-  names a chain: each takes its own from `WabFonts.of(context)`, which
-  `WabTypographyScope` sets, so a Simplified subtree is one face throughout.
-  `tool/build_fonts.sh` regenerates all of them; 全字庫正楷體 comes from an
-  unversioned URL, so the script pins its archive by sha256. This is ~65 MB in git and in
-  every app bundle — a real cost, accepted knowingly, worth revisiting for web
-  targets.
+- **Fonts bundled at full charset.** 繁/簡 coverage never falls back to a
+  system face; see "Fonts in three tiers" for how that much font data stays
+  off a web page's first frame.
+
+## Fonts in three tiers
+
+The faces are bundled at full charset: `WabKai-*.ttf` is LXGW WenKai TC
+uncut, ~15 MB a weight, and `WabZhengKai-Regular.ttf` is 全字庫正楷體 cut to
+its BMP hanzi, ~34 MB (a cut to Big5's was ~19 MB but left out forms
+Traditional text writes). What 正楷 leaves out falls to 文楷, never to the
+system. No component names a chain: each takes its own from
+`WabFonts.of(context)`, which `WabTypographyScope` sets, so a Simplified
+subtree is one face throughout.
+
+Flutter's web engine downloads every face in the font manifest before its
+first frame, and these are 64.5 MB. So each Chinese face is also cut into
+smaller tiers, by `tool/cut_font_tiers.py` from the full face in the same
+run, so that a character is the same glyph in every tier:
+
+| tier | families | holds | where |
+|---|---|---|---|
+| 0 | `WabKaiLatin` (400, 500), `WabMono` | 文楷's Latin, 0.13 MB a weight; the monospace face | the manifest |
+| 1 | `WabZhengKaiCommon`, `WabKaiCommon` (400, 500) | 7,254 hanzi in common use, with CJK punctuation and kana: 正楷 9.3 MB (5.1 with zstd), 文楷 5.2 MB a weight | assets, web only (`platforms: [web]`) |
+| 2 | `WabZhengKai`, `WabKai` (400, 500) | the full faces | assets |
+
+- **The common hanzi** are Big5 level 1, GB2312 level 1, the Traditional
+  forms OpenCC's `STCharacters.txt` gives for GB2312 level 1 (裏, 爲, 衆),
+  and JIS X 0208 level 1 (説, 産, 絶). The codecs are Python's own; the
+  OpenCC table is pinned by commit and sha256. JIS level 2 was left out by
+  the owner's choice: 綫, 鷄 and 寃 wait for tier 2.
+- **The chains** list each face full family first, then its cuts:
+  `WabZhengKai`, `WabZhengKaiCommon`, `WabKai`, `WabKaiCommon`,
+  `WabKaiLatin`. A family not registered yet is skipped. Once the full face
+  is in, a line is drawn in it alone, shaped as one run.
+- **`WabFontLoader.load()`**, which each app calls from `main`, registers
+  tiers 1 and 2:
+  - on the web, the chain's own common cut first, then the other, then the
+    full faces, 文楷 Medium last;
+  - elsewhere, the full faces from the bundle, which the app awaits before
+    its first frame. On Linux that wait is about 60 ms. The faces are then
+    held in memory rather than read from the bundle: the catalogue's
+    resident memory is about 50 MB more than with 0.3.1's manifest faces
+    (553 MB against 498 MB), steady over a minute.
+  - A face that fails is reported through `FlutterError.reportError`, and
+    the rest still load; `load` never throws.
+  - `FontLoader` sends the engine's font-change message, so text already
+    on screen is laid out again in each face as it arrives.
+  - Nothing starts it implicitly. If anything did, a widget test would start
+    reading 64 MB of assets, and a face arriving partway through a later
+    test would change its pixels. In debug builds `WabTypographyScope` says
+    once that it was built before `load`.
+- **The web's wait.** Until tier 1 is in, and for characters outside it
+  until tier 2 is, Flutter falls back on its own: placeholder glyphs at
+  first, then Noto from `fontFallbackBaseUrl` (gstatic unless the page sets
+  its own). On the catalogue at 20 Mbit/s, the first second after the page
+  appears shows placeholders, and 正楷's common cut is in by the fourth. An app can hold its content until
+  `WabFontLoader.loaded(WabFontTier.common)` instead.
+
+`tool/build_fonts.sh` regenerates all of them; 全字庫正楷體 comes from an
+unversioned URL, so the script pins its archive by sha256. This is ~84 MB in
+git, ~64 MB in every app bundle and ~84 MB in a web build's assets: a real
+cost, accepted knowingly, of which only the 0.5 MB of tier 0 holds up a web
+page's first frame.
 
 ## Release
 

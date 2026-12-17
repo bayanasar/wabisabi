@@ -52,6 +52,29 @@ checked, by `tool/check_layering.dart` and `tool/check_public_api.dart` in CI.
 
 ## Fonts
 
+Call the loader once from `main`. The Chinese faces are not in the font
+manifest, so without it Chinese is drawn in system fonts:
+
+```dart
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  WabFontLoader.load();
+  // Off the web the faces come from the bundle: wait, so the first frame
+  // has them. On the web, don't: the page draws first and they follow.
+  if (!kIsWeb) await WabFontLoader.loaded(WabFontTier.full);
+  runApp(const App());
+}
+```
+
+On the web the loader registers each face's common cut first: the 7,254
+hanzi in common use, about 5 MB compressed for 正楷. The full faces follow.
+Until the common cut arrives, and for rarer characters until the full face
+does, Flutter falls back on its own: placeholder glyphs at first, then
+Noto, which it fetches from `fontFallbackBaseUrl`: fonts.gstatic.com unless
+the page sets its own. An
+app that would rather show nothing can wait for
+`WabFontLoader.loaded(WabFontTier.common)`.
+
 The package bundles its own faces so consumers never depend on a system font:
 
 - **WabZhengKai** — 全字庫正楷體 ([TW-Kai](https://data.gov.tw/dataset/5961)),
@@ -74,9 +97,10 @@ License, and the kit takes the OFL. The full OFL texts ship in `assets/fonts/`. 
 because OFL reserves the original names; if you rebuild them, keep the renaming
 (`tool/build_fonts.sh` does).
 
-This is roughly 50 MB of font data in the package and in every app that bundles
-it — a deliberate trade for never falling back to a system face. See
-ARCHITECTURE.md.
+This is roughly 64 MB of font data in every app that bundles it — a
+deliberate trade for never falling back to a system face — and about 20 MB
+more on the web, for the common cuts. Only 0.5 MB of it, the Latin cut and
+WabMono, holds up a web page's first frame. See ARCHITECTURE.md.
 
 ## Licence
 
