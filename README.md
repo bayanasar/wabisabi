@@ -75,6 +75,11 @@ void main() {
 The loader reads the manifest and registers only what it lacks, so calling
 it costs nothing off the web, or on a web build the command did not run on.
 Such a build waits for the full faces before its first frame, as 0.3.1 did.
+The other way round is not safe: a build the command ran on, from an app
+that never calls `load()`, draws Chinese in fallback fonts for good.
+
+`flutter run -d chrome` does not run the command, so development always
+takes the 0.3.1 path. Look at a release build to see the deferred one.
 
 On a deferred build the loader registers each face's common cut first: the
 7,254 hanzi in common use, about 5 MB compressed for 正楷. The full faces

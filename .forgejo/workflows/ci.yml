@@ -122,6 +122,9 @@ jobs:
         working-directory: example
       - run: dart run wabisabi:defer_web_fonts build/web
         working-directory: example
+      # The deferred manifest holds neither full face.
+      - run: "! grep -E 'wabisabi/(WabZhengKai|WabKai)\"' build/web/assets/FontManifest.json"
+        working-directory: example
       - run: flutter build linux
         working-directory: example
       - run: flutter build apk

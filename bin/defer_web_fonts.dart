@@ -42,7 +42,12 @@ void main(List<String> args) {
   }
   try {
     final kept = deferWebFonts(args.isEmpty ? 'build/web' : args.single);
-    stdout.writeln('font manifest keeps: ${kept.join(', ')}');
+    stdout
+      ..writeln('font manifest keeps: ${kept.join(', ')}')
+      ..writeln(
+        'The app must call WabFontLoader.load() from main(): without it, '
+        'this page draws Chinese in fallback fonts for good.',
+      );
   } on Object catch (error) {
     stderr.writeln('defer_web_fonts: $error');
     exit(1);

@@ -170,7 +170,14 @@ faces:
     other, then the full faces, 文楷 Medium last;
   - off the web, and on a web build the command did not run on, nothing:
     the engine had the full faces before the first frame, and both tiers
-    complete with true at once.
+    complete with true at once. Forgetting the command makes a page slow,
+    never wrong. Forgetting `load()` on a deferred build leaves Chinese in
+    fallback fonts, so the command ends by saying so.
+  - Development never takes the deferred path: `flutter run` does not run
+    the command. CI checks that the deferred catalogue's manifest holds
+    neither full face. The loader's tests cover what it registers. That
+    the page then draws Chinese has no browser test; it is checked by
+    hand.
   - Off the web it must not register them. `loadFontFromList` copies a face
     into the engine, which then holds all 64 MB as anonymous memory, where
     the manifest's mapping held only the pages drawn from: the catalogue
