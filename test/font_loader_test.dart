@@ -166,6 +166,48 @@ void main() {
     });
   });
 
+  testWidgets('a web build not deferred, told to skip the full faces', (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      WabFontLoader.debugWeb = true;
+      final bundle = _DiskBundle(manifest: [_zhengKai, _wenKai]);
+      WabFontLoader.load(bundle: bundle, full: false);
+
+      expect(await WabFontLoader.loaded(WabFontTier.common), isTrue);
+      expect(await WabFontLoader.loaded(WabFontTier.full), isTrue);
+      expect(bundle.asked, isEmpty);
+    });
+  });
+
+  testWidgets('on the web, cuts the manifest holds are in at once', (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      WabFontLoader.debugWeb = true;
+      final bundle = _DiskBundle(
+        manifest: ['${_zhengKai}Common', '${_wenKai}Common'],
+        missing: '$_fonts/WabZhengKai-Regular.ttf',
+      );
+      final onError = FlutterError.onError;
+      FlutterError.onError = (_) {};
+      addTearDown(() => FlutterError.onError = onError);
+      WabFontLoader.load(bundle: bundle);
+
+      expect(await WabFontLoader.loaded(WabFontTier.common), isTrue);
+      expect(await WabFontLoader.loaded(WabFontTier.full), isFalse);
+      expect(
+          _files([
+            for (final key in bundle.asked) (family: '', asset: key),
+          ]),
+          [
+            'WabZhengKai-Regular.ttf',
+            'WabKai-Regular.ttf',
+            'WabKai-Medium.ttf',
+          ]);
+    });
+  });
+
   testWidgets('on the web, it skips a family the manifest holds', (
     tester,
   ) async {

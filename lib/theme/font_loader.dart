@@ -174,11 +174,9 @@ abstract final class WabFontLoader {
           ...held.intersection(wanted)
         };
       }
-      final planned = plan[WabFontTier.full]!;
-      if (planned.isNotEmpty &&
-          planned.every((face) => held.contains(face.family))) {
-        // The engine had the full faces before the first frame: the cuts
-        // would never be drawn in.
+      if (held.containsAll(const {_zhengKai, _wenKai})) {
+        // The engine had the full faces before the first frame, whatever
+        // load was told: the cuts would never be drawn in.
         _common.complete(true);
         _full.complete(true);
         return;
@@ -190,7 +188,8 @@ abstract final class WabFontLoader {
       final common = unheld(WabFontTier.common);
       final full = unheld(WabFontTier.full);
       final commonOk = await _loadAll(common, bundle);
-      if (common.isNotEmpty) {
+      if (plan[WabFontTier.common]!.isNotEmpty) {
+        // Done, even if the manifest held every cut and none was loaded.
         _common.complete(commonOk);
       }
       if (full.isEmpty) {
