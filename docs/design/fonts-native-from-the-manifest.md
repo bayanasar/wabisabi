@@ -56,6 +56,11 @@ manifest, and only the web build defers them.
      downloaded the full faces before the first frame, as 0.3.1 did. The
      loader skips them and registers nothing that would show. Forgetting
      the command makes the page slow, never wrong.
+   - The other way round is wrong: a build the command ran on, from an app
+     that never calls `load()`, shows placeholders and Noto for good. The
+     command therefore ends by saying the app must call `load()` from
+     `main`. The debug warning cannot catch it, since a release build has
+     none.
 4. **The app.**
    - An app still calls `WabFontLoader.load()` from `main`.
    - It no longer needs to await anything off the web, since the faces are
@@ -67,6 +72,13 @@ manifest, and only the web build defers them.
 - **Every app's web build gains a step.** fey's `tool/ci.sh` and its CI
   run the command after `flutter build web`. An app that skips it gets
   0.3.1's web start.
+- **Development never takes the deferred path.** `flutter run -d chrome`
+  does not run the command, so the page waits for the full faces as 0.3.1
+  did. Only a release build with the command defers them.
+  - CI checks the deferred catalogue's manifest holds neither family.
+  - The loader's tests cover what it registers on such a build.
+  - That the page then draws Chinese has no browser test. It is checked by
+    hand, with screenshots in the PR.
 - **The web build keeps a manifest that differs from the pubspec's.**
   Nothing in the build holds a hash of it: Flutter 3.47's web build writes
   a `flutter_service_worker.js` that only unregisters itself, with no list
