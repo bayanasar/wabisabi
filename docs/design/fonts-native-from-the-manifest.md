@@ -67,10 +67,10 @@ manifest, and only the web build defers them.
 - **Every app's web build gains a step.** fey's `tool/ci.sh` and its CI
   run the command after `flutter build web`. An app that skips it gets
   0.3.1's web start.
-- **The web build keeps a manifest that differs from the pubspec's.** The
-  service worker's hash of `FontManifest.json` is computed before the
-  command runs. Flutter 3.47's web build has no service worker unless asked
-  for one (`--pwa-strategy`), and neither app asks.
+- **The web build keeps a manifest that differs from the pubspec's.**
+  Nothing in the build holds a hash of it: Flutter 3.47's web build writes
+  a `flutter_service_worker.js` that only unregisters itself, with no list
+  of cached files.
 - **The Latin cut stays in every bundle,** 0.26 MB, unused off the web,
   where the full 文楷 covers it.
 
