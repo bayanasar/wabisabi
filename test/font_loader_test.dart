@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -5,15 +6,29 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wabisabi/wabisabi.dart';
 
+import '../bin/defer_web_fonts.dart';
+
 /// Serves the package's assets from the working tree, and can lose one.
+/// Its font manifest declares [manifest], or cannot be read if null.
 class _DiskBundle extends CachingAssetBundle {
-  _DiskBundle({this.missing});
+  _DiskBundle({this.missing, this.manifest = const []});
 
   final String? missing;
+  final List<String>? manifest;
   final asked = <String>[];
 
   @override
   Future<ByteData> load(String key) async {
+    if (key == 'FontManifest.json') {
+      final families = manifest;
+      if (families == null) {
+        throw FlutterError('Unable to load asset: "$key".');
+      }
+      final json = jsonEncode([
+        for (final family in families) {'family': family, 'fonts': <Object>[]},
+      ]);
+      return ByteData.sublistView(utf8.encode(json));
+    }
     asked.add(key);
     if (key == missing) {
       throw FlutterError('Unable to load asset: "$key".');
@@ -123,7 +138,76 @@ void main() {
     expect(kWabHansKaiFallback.indexOf(_zhengKai), -1);
   });
 
-  testWidgets('registers the full faces, and says when they are in', (
+  testWidgets('off the web, the manifest has the faces: it registers none', (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      final bundle = _DiskBundle(manifest: [_zhengKai, _wenKai]);
+      WabFontLoader.load(bundle: bundle);
+
+      expect(await WabFontLoader.loaded(WabFontTier.full), isTrue);
+      expect(await WabFontLoader.loaded(WabFontTier.common), isTrue);
+      expect(WabFontLoader.registered.value, {_zhengKai, _wenKai});
+      expect(bundle.asked, isEmpty);
+    });
+  });
+
+  testWidgets('a web build the command did not run on: it registers none', (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      WabFontLoader.debugWeb = true;
+      final bundle = _DiskBundle(manifest: [_zhengKai, _wenKai]);
+      WabFontLoader.load(bundle: bundle);
+
+      expect(await WabFontLoader.loaded(WabFontTier.common), isTrue);
+      expect(await WabFontLoader.loaded(WabFontTier.full), isTrue);
+      expect(bundle.asked, isEmpty);
+    });
+  });
+
+  testWidgets('on the web, it skips a family the manifest holds', (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      WabFontLoader.debugWeb = true;
+      final bundle = _DiskBundle(manifest: [_zhengKai]);
+      WabFontLoader.load(bundle: bundle);
+
+      expect(await WabFontLoader.loaded(WabFontTier.full), isTrue);
+      expect(
+          _files([
+            for (final key in bundle.asked) (family: '', asset: key),
+          ]),
+          [
+            'WabZhengKaiCommon-Regular.ttf',
+            'WabKaiCommon-Regular.ttf',
+            'WabKaiCommon-Medium.ttf',
+            'WabKai-Regular.ttf',
+            'WabKai-Medium.ttf',
+          ]);
+    });
+  });
+
+  testWidgets('a manifest it cannot read is reported, and it loads all', (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      final reported = <FlutterErrorDetails>[];
+      final onError = FlutterError.onError;
+      FlutterError.onError = reported.add;
+      addTearDown(() => FlutterError.onError = onError);
+
+      final bundle = _DiskBundle(manifest: null);
+      WabFontLoader.load(bundle: bundle);
+
+      expect(await WabFontLoader.loaded(WabFontTier.full), isTrue);
+      expect(bundle.asked, hasLength(3));
+      expect(reported.single.context.toString(), contains('FontManifest'));
+    });
+  });
+
+  testWidgets('with nothing in the manifest, it registers the full faces', (
     tester,
   ) async {
     await tester.runAsync(() async {
@@ -215,5 +299,73 @@ void main() {
       () => WabFontLoader.loaded(WabFontTier.full),
       throwsA(isA<AssertionError>()),
     );
+  });
+
+  group('defer_web_fonts', () {
+    late Directory build;
+    setUp(() {
+      build = Directory.systemTemp.createTempSync('wab-web-');
+      Directory('${build.path}/assets').createSync();
+      File('${build.path}/assets/FontManifest.json').writeAsStringSync(
+        jsonEncode([
+          for (final family in [
+            'MaterialIcons',
+            'packages/wabisabi/WabKaiLatin',
+            _zhengKai,
+            _wenKai,
+            'packages/wabisabi/WabMono',
+          ])
+            {
+              'family': family,
+              'fonts': [
+                {'asset': '$family.ttf'},
+              ],
+            },
+        ]),
+      );
+    });
+    tearDown(() => build.deleteSync(recursive: true));
+
+    test('takes out the full faces, and nothing else', () {
+      const kept = [
+        'MaterialIcons',
+        'packages/wabisabi/WabKaiLatin',
+        'packages/wabisabi/WabMono',
+      ];
+      expect(deferWebFonts(build.path), kept);
+      final manifest = jsonDecode(
+        File('${build.path}/assets/FontManifest.json').readAsStringSync(),
+      ) as List<Object?>;
+      expect(manifest.map((entry) => (entry! as Map)['family']), kept);
+      expect((manifest.first! as Map)['fonts'], [
+        {'asset': 'MaterialIcons.ttf'},
+      ]);
+      // Twice is once.
+      expect(deferWebFonts(build.path), kept);
+    });
+
+    test('a directory with no manifest is an error', () {
+      expect(
+        () => deferWebFonts('${build.path}/nothing'),
+        throwsA(isA<FileSystemException>()),
+      );
+    });
+
+    test('takes out exactly the families the loader registers in full', () {
+      expect(
+        {
+          for (final face in WabFontLoader.plan(web: true)[WabFontTier.full]!)
+            face.family,
+        },
+        deferredFamilies,
+      );
+      final pubspec = File('pubspec.yaml').readAsStringSync();
+      for (final family in deferredFamilies) {
+        expect(
+          pubspec,
+          contains('- family: ${family.split('/').last}\n'),
+        );
+      }
+    });
   });
 }

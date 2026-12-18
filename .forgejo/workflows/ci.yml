@@ -120,6 +120,8 @@ jobs:
 
       - run: flutter build web
         working-directory: example
+      - run: dart run wabisabi:defer_web_fonts build/web
+        working-directory: example
       - run: flutter build linux
         working-directory: example
       - run: flutter build apk

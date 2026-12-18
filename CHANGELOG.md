@@ -4,21 +4,6 @@
 
 ### Breaking
 
-- **Call `WabFontLoader.load()` once from `main`.** The Chinese faces,
-  `WabZhengKai` and `WabKai`, are no longer in the font manifest, so an app
-  that does not call it draws Chinese in system fonts. In debug builds
-  `WabTypographyScope` says so once. Off the web, await
-  `WabFontLoader.loaded(WabFontTier.full)` before `runApp`, so the first
-  frame has them; the README shows how.
-- **On the web, Flutter may fetch Noto from a third-party host.** Until the
-  common cuts arrive, and for rarer characters until the full faces do,
-  Flutter falls back on its own: placeholder glyphs at first, then Noto
-  from `fontFallbackBaseUrl`, which is fonts.gstatic.com unless the page
-  sets its own. An app that does not want those requests sets its own
-  URL. Waiting for `WabFontLoader.loaded(WabFontTier.common)` before
-  showing its content avoids the placeholders for the characters that
-  tier holds, not the requests: a rarer character can still show a
-  placeholder and ask for Noto until the full faces arrive.
 - Flutter 3.41 or later, for per-platform assets.
 
 ### Added
@@ -29,22 +14,35 @@
   slot. The kit itself is unchanged and still carries no runtime dependency:
   an app that wants columns adds the package and the native library that
   comes with it, and an app that does not pays nothing.
+- **A web page can draw before its 64.5 MB of fonts arrive.** Run
+  `dart run wabisabi:defer_web_fonts build/web` after `flutter build web`,
+  and call `WabFontLoader.load()` once from `main`. The page then waits only
+  for 0.5 MB, 文楷's Latin (`WabKaiLatin`) and `WabMono`, and the loader
+  registers the Chinese faces in tiers, each as it arrives. Text already on
+  screen is laid out again in each.
+  - First come the common cuts (`WabZhengKaiCommon`, `WabKaiCommon`): 7,254
+    hanzi in common use in Taiwan, the mainland and Japan, with CJK
+    punctuation and kana. 正楷's is 5.1 MB with zstd or gzip, 文楷's 3.0 MB
+    a weight.
+  - Then the full faces, 文楷 Medium last.
+  - The loader registers nothing the manifest holds. Off the web, and on a
+    web build the command did not run on, it does nothing.
+- **On a deferred web build, Flutter may fetch Noto from a third-party
+  host.** Until the common cuts arrive, and for rarer characters until the
+  full faces do, Flutter falls back on its own: placeholder glyphs at first,
+  then Noto from `fontFallbackBaseUrl`, which is fonts.gstatic.com unless
+  the page sets its own. An app that does not want those requests sets its
+  own URL. Waiting for `WabFontLoader.loaded(WabFontTier.common)` before
+  showing its content avoids the placeholders for the characters that tier
+  holds, not the requests: a rarer character can still show a placeholder
+  and ask for Noto until the full faces arrive.
 
 ### Changed
 
-- A web page no longer waits for 64.5 MB of fonts before its first frame,
-  only for 0.5 MB: 文楷's Latin (`WabKaiLatin`) and `WabMono`. The loader
-  then registers the faces in tiers, each as it arrives, and text already on
-  screen is laid out again in each:
-  - first, common cuts (`WabZhengKaiCommon`, `WabKaiCommon`): 7,254 hanzi in
-    common use in Taiwan, the mainland and Japan, with CJK punctuation and
-    kana. 正楷's is 5.1 MB with zstd or gzip, 文楷's 3.0 MB a weight.
-  - then the full faces, 文楷 Medium last.
-- Off the web the loader registers the full faces straight from the bundle.
-  The common cuts are web-only assets, so Android and Linux bundles do not
-  grow.
 - Every chain lists each face full family first, then its cuts. A line is
   drawn in the full face alone once it is in.
+- The bundle holds the Latin cut too, 0.26 MB. The common cuts are web-only
+  assets, so Android and Linux bundles grow by that alone.
 
 ## 0.3.1
 

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
 import 'font_loader.dart';
@@ -101,12 +102,15 @@ class WabTypographyScope extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     assert(() {
-      if (!WabFontLoader.started && !_warned) {
+      // Off the web the manifest has the faces, so only the web can miss
+      // the loader.
+      if (kIsWeb && !WabFontLoader.started && !_warned) {
         _warned = true;
         debugPrint(
           'wabisabi: WabTypographyScope built before WabFontLoader.load() was '
-          'called, so Chinese is drawn in system fonts. Call '
-          'WabFontLoader.load() once from main().',
+          'called. On a web build deferred by defer_web_fonts, Chinese is '
+          'then drawn in system fonts. Call WabFontLoader.load() once from '
+          'main().',
         );
       }
       return true;

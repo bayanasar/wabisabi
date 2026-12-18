@@ -1,15 +1,16 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:wabisabi/wabisabi.dart';
 
 import 'golden1_showcase.dart';
 
-Future<void> main() async {
+void main() {
   WidgetsFlutterBinding.ensureInitialized();
+  // On the web, once `defer_web_fonts` has run on the build, the Chinese
+  // faces arrive after the first frame. Elsewhere the manifest has them.
   WabFontLoader.load();
-  // Off the web the faces come from the bundle: wait, so the first frame
-  // has them. On the web the common cuts arrive after the first frame.
-  if (!kIsWeb) await WabFontLoader.loaded(WabFontTier.full);
+  WabFontLoader.loaded(WabFontTier.full).then(
+    (ok) => debugPrint('wabisabi: the full faces are ${ok ? 'in' : 'not in'}'),
+  );
   runApp(const WabisabiExample());
 }
 

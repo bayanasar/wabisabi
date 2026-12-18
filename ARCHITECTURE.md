@@ -135,16 +135,19 @@ system. No component names a chain: each takes its own from
 `WabFonts.of(context)`, which `WabTypographyScope` sets, so a Simplified
 subtree is one face throughout.
 
-Flutter's web engine downloads every face in the font manifest before its
-first frame, and these are 64.5 MB. So each Chinese face is also cut into
-smaller tiers, by `tool/cut_font_tiers.py` from the full face in the same
-run, so that a character is the same glyph in every tier:
+Every face is in the font manifest, and off the web the engine maps each
+from the bundle, holding only the pages a glyph touches. Flutter's web
+engine, though, downloads every manifest face before its first frame, and
+these are 64.5 MB. So each Chinese face is also cut into smaller tiers, by
+`tool/cut_font_tiers.py` from the full face in the same run, so that a
+character is the same glyph in every tier, and a web build defers the full
+faces:
 
 | tier | families | holds | where |
 |---|---|---|---|
 | 0 | `WabKaiLatin` (400, 500), `WabMono` | 文楷's Latin, 0.13 MB a weight; the monospace face | the manifest |
 | 1 | `WabZhengKaiCommon`, `WabKaiCommon` (400, 500) | 7,254 hanzi in common use, with CJK punctuation and kana: 正楷 9.3 MB (5.1 with zstd), 文楷 5.2 MB a weight | assets, web only (`platforms: [web]`) |
-| 2 | `WabZhengKai`, `WabKai` (400, 500) | the full faces | assets |
+| 2 | `WabZhengKai`, `WabKai` (400, 500) | the full faces | the manifest; on a deferred web build, assets |
 
 - **The common hanzi** are Big5 level 1, GB2312 level 1, the Traditional
   forms OpenCC's `STCharacters.txt` gives for GB2312 level 1 (裏, 爲, 衆),
@@ -155,23 +158,32 @@ run, so that a character is the same glyph in every tier:
   `WabZhengKai`, `WabZhengKaiCommon`, `WabKai`, `WabKaiCommon`,
   `WabKaiLatin`. A family not registered yet is skipped. Once the full face
   is in, a line is drawn in it alone, shaped as one run.
-- **`WabFontLoader.load()`**, which each app calls from `main`, registers
-  tiers 1 and 2:
-  - on the web, the chain's own common cut first, then the other, then the
-    full faces, 文楷 Medium last;
-  - elsewhere, the full faces from the bundle, which the app awaits before
-    its first frame. On Linux that wait is about 60 ms. The faces are then
-    held in memory rather than read from the bundle: the catalogue's
-    resident memory is about 50 MB more than with 0.3.1's manifest faces
-    (553 MB against 498 MB), steady over a minute.
+- **`dart run wabisabi:defer_web_fonts`**, run after `flutter build web`,
+  takes `WabZhengKai` and `WabKai` out of the build's `FontManifest.json`
+  and leaves the font files where they are. The page's first frame then
+  waits for tier 0 alone. Nothing in the build holds a hash of the
+  manifest: Flutter 3.47's web build writes a service worker that only
+  unregisters itself.
+- **`WabFontLoader.load()`**, which each app calls from `main`, reads
+  `FontManifest.json` and registers only the families it lacks:
+  - on a deferred web build, the chain's own common cut first, then the
+    other, then the full faces, 文楷 Medium last;
+  - off the web, and on a web build the command did not run on, nothing:
+    the engine had the full faces before the first frame, and both tiers
+    complete with true at once.
+  - Off the web it must not register them. `loadFontFromList` copies a face
+    into the engine, which then holds all 64 MB as anonymous memory, where
+    the manifest's mapping held only the pages drawn from: the catalogue
+    on Linux had 50 MB more resident with the faces registered at run time
+    (553 MB against 498 MB). With them in the manifest it is 0.3.1's.
   - A face that fails is reported through `FlutterError.reportError`, and
     the rest still load; `load` never throws.
   - `FontLoader` sends the engine's font-change message, so text already
     on screen is laid out again in each face as it arrives.
   - Nothing starts it implicitly. If anything did, a widget test would start
     reading 64 MB of assets, and a face arriving partway through a later
-    test would change its pixels. In debug builds `WabTypographyScope` says
-    once that it was built before `load`.
+    test would change its pixels. In a debug build on the web,
+    `WabTypographyScope` says once that it was built before `load`.
 - **The web's wait.** Until tier 1 is in, and for characters outside it
   until tier 2 is, Flutter falls back on its own: placeholder glyphs at
   first, then Noto from `fontFallbackBaseUrl` (gstatic unless the page sets

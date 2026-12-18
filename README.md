@@ -52,27 +52,37 @@ checked, by `tool/check_layering.dart` and `tool/check_public_api.dart` in CI.
 
 ## Fonts
 
-Call the loader once from `main`. The Chinese faces are not in the font
-manifest, so without it Chinese is drawn in system fonts:
+Off the web nothing needs doing: the faces are in the font manifest, and the
+engine reads them from the bundle.
+
+The web downloads every face in the manifest before its first frame, and the
+Chinese faces are 64 MB. To have the page draw first, take them out of the
+web build's manifest and let the loader bring them in:
+
+```sh
+flutter build web
+dart run wabisabi:defer_web_fonts build/web
+```
 
 ```dart
-Future<void> main() async {
+void main() {
   WidgetsFlutterBinding.ensureInitialized();
   WabFontLoader.load();
-  // Off the web the faces come from the bundle: wait, so the first frame
-  // has them. On the web, don't: the page draws first and they follow.
-  if (!kIsWeb) await WabFontLoader.loaded(WabFontTier.full);
   runApp(const App());
 }
 ```
 
-On the web the loader registers each face's common cut first: the 7,254
-hanzi in common use, about 5 MB compressed for 正楷. The full faces follow.
-Until the common cut arrives, and for rarer characters until the full face
-does, Flutter falls back on its own: placeholder glyphs at first, then
-Noto, which it fetches from `fontFallbackBaseUrl`: fonts.gstatic.com unless
-the page sets its own. An app that must make no request to a third-party
-host sets `fontFallbackBaseUrl` to a host of its own: waiting for
+The loader reads the manifest and registers only what it lacks, so calling
+it costs nothing off the web, or on a web build the command did not run on.
+Such a build waits for the full faces before its first frame, as 0.3.1 did.
+
+On a deferred build the loader registers each face's common cut first: the
+7,254 hanzi in common use, about 5 MB compressed for 正楷. The full faces
+follow. Until the common cut arrives, and for rarer characters until the
+full face does, Flutter falls back on its own: placeholder glyphs at first,
+then Noto, which it fetches from `fontFallbackBaseUrl`: fonts.gstatic.com
+unless the page sets its own. An app that must make no request to a
+third-party host sets `fontFallbackBaseUrl` to a host of its own: waiting for
 `WabFontLoader.loaded(WabFontTier.common)` holds the page back only until
 the common cuts are in, and a rarer character after that still asks for
 Noto.

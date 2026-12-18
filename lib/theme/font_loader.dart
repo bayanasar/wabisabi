@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -19,27 +20,30 @@ enum WabFontTier {
 /// `packages/wabisabi/WabZhengKai`, and the asset key that holds it.
 typedef _Face = ({String family, String asset});
 
-/// Registers the kit's Chinese faces, which the manifest does not declare.
+/// Registers the kit's Chinese faces where the font manifest does not.
 ///
-/// The web downloads every face in the font manifest before it draws its
-/// first frame, so the manifest holds only the small ones: 文楷's Latin and
-/// the monospace face. The Chinese faces are assets, in tiers that the
-/// chains list full face first ([kWabKaiFallback] and the rest), and this
-/// loader registers them:
+/// The manifest declares every face, and off the web the engine reads them
+/// from the bundle as it always has: nothing is copied into memory, and
+/// this loader registers nothing there. The web downloads every manifest
+/// face before its first frame, so a web build runs
+/// `dart run wabisabi:defer_web_fonts`, which takes the full Chinese faces
+/// out of the build's manifest. This loader then registers them in tiers
+/// that the chains list full face first ([kWabKaiFallback] and the rest):
+/// the common cuts, the chain's own before the other, then the full faces,
+/// 文楷 Medium last.
 ///
-/// - On the web, the common cuts first, the chain's own before the other,
-///   then the full faces, 文楷 Medium last.
-/// - Elsewhere, the full faces straight from the bundle.
+/// It reads `FontManifest.json` first and registers no family the engine
+/// already holds from it. A web build the command did not run on has the
+/// full faces before its first frame, as before 0.4.0, and the loader
+/// leaves it be.
 ///
 /// Each family is registered as it arrives, and text already on screen is
 /// laid out again in it. Call [load] once from `main`:
 ///
 /// ```dart
-/// Future<void> main() async {
+/// void main() {
 ///   WidgetsFlutterBinding.ensureInitialized();
 ///   WabFontLoader.load();
-///   // Read from the bundle: wait, so the first frame has them.
-///   if (!kIsWeb) await WabFontLoader.loaded(WabFontTier.full);
 ///   runApp(const App());
 /// }
 /// ```
@@ -56,15 +60,17 @@ abstract final class WabFontLoader {
   /// Whether [load] has been called.
   static bool get started => _started;
 
-  /// The families registered so far.
+  /// The Chinese families the chains can draw in so far: the ones the
+  /// manifest holds, and the ones registered since.
   static ValueListenable<Set<String>> get registered => _registered;
 
   /// Completes once every face of [tier] is in, or has failed: true if all
   /// were registered. It never completes with an error.
   ///
-  /// Off the web there are no common cuts, so [WabFontTier.common]
-  /// completes with [WabFontTier.full]. A tier [load] was told to skip
-  /// completes with false.
+  /// Where the manifest already holds the full faces, as it does off the
+  /// web, both tiers complete with true at once. Where there are no common
+  /// cuts, [WabFontTier.common] completes with [WabFontTier.full]. A tier
+  /// [load] was told to skip completes with false.
   ///
   /// Call [load] first: until it is called this never completes, and an app
   /// awaiting it before `runApp` would wait for ever. A debug build asserts
@@ -88,7 +94,7 @@ abstract final class WabFontLoader {
   /// - [simplified] puts 文楷's tiers before 正楷's, for an app whose text is
   ///   Simplified.
   /// - [full] is whether the web goes on to the full faces after the common
-  ///   cuts. Off the web the full faces are all there is.
+  ///   cuts.
   /// - [display] is whether 文楷 Medium is registered, for display weights.
   static void load({
     bool simplified = false,
@@ -113,8 +119,8 @@ abstract final class WabFontLoader {
     );
   }
 
-  /// The faces [load] registers, by tier, in order: each a family the
-  /// chains name and the asset that holds it.
+  /// The faces [load] registers, by tier, in order, unless the manifest
+  /// holds them: each a family the chains name and the asset that holds it.
   @visibleForTesting
   static Map<WabFontTier, List<({String family, String asset})>> plan({
     required bool web,
@@ -157,8 +163,32 @@ abstract final class WabFontLoader {
     AssetBundle bundle,
   ) async {
     try {
-      final common = plan[WabFontTier.common]!;
-      final full = plan[WabFontTier.full]!;
+      final held = await _manifestFamilies(bundle);
+      final wanted = {
+        for (final faces in plan.values)
+          for (final face in faces) face.family,
+      };
+      if (held.intersection(wanted).isNotEmpty) {
+        _registered.value = {
+          ..._registered.value,
+          ...held.intersection(wanted)
+        };
+      }
+      final planned = plan[WabFontTier.full]!;
+      if (planned.isNotEmpty &&
+          planned.every((face) => held.contains(face.family))) {
+        // The engine had the full faces before the first frame: the cuts
+        // would never be drawn in.
+        _common.complete(true);
+        _full.complete(true);
+        return;
+      }
+      List<_Face> unheld(WabFontTier tier) => [
+            for (final face in plan[tier]!)
+              if (!held.contains(face.family)) face,
+          ];
+      final common = unheld(WabFontTier.common);
+      final full = unheld(WabFontTier.full);
       final commonOk = await _loadAll(common, bundle);
       if (common.isNotEmpty) {
         _common.complete(commonOk);
@@ -179,6 +209,23 @@ abstract final class WabFontLoader {
       if (!_full.isCompleted) {
         _full.complete(false);
       }
+    }
+  }
+
+  /// The families the font manifest declares, which the engine registered
+  /// before the first frame. None, if it cannot be read.
+  static Future<Set<String>> _manifestFamilies(AssetBundle bundle) async {
+    try {
+      final manifest = jsonDecode(
+        await bundle.loadString('FontManifest.json', cache: false),
+      );
+      return {
+        for (final entry in manifest as List<Object?>)
+          (entry! as Map<String, Object?>)['family']! as String,
+      };
+    } catch (error, stack) {
+      _report(error, stack, 'while reading FontManifest.json');
+      return const {};
     }
   }
 
