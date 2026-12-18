@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -11,9 +12,12 @@ import '../bin/defer_web_fonts.dart';
 /// Serves the package's assets from the working tree, and can lose one.
 /// Its font manifest declares [manifest], or cannot be read if null.
 class _DiskBundle extends CachingAssetBundle {
-  _DiskBundle({this.missing, this.manifest = const []});
+  _DiskBundle({this.missing, this.manifest = const [], this.held});
 
   final String? missing;
+
+  /// An asset whose load waits until this completes.
+  final ({String key, Completer<void> until})? held;
   final List<String>? manifest;
   final asked = <String>[];
 
@@ -30,6 +34,9 @@ class _DiskBundle extends CachingAssetBundle {
       return ByteData.sublistView(utf8.encode(json));
     }
     asked.add(key);
+    if (key == held?.key) {
+      await held!.until.future;
+    }
     if (key == missing) {
       throw FlutterError('Unable to load asset: "$key".');
     }
@@ -185,17 +192,23 @@ void main() {
   ) async {
     await tester.runAsync(() async {
       WabFontLoader.debugWeb = true;
+      final until = Completer<void>();
       final bundle = _DiskBundle(
         manifest: ['${_zhengKai}Common', '${_wenKai}Common'],
-        missing: '$_fonts/WabZhengKai-Regular.ttf',
+        held: (key: '$_fonts/WabZhengKai-Regular.ttf', until: until),
       );
-      final onError = FlutterError.onError;
-      FlutterError.onError = (_) {};
-      addTearDown(() => FlutterError.onError = onError);
       WabFontLoader.load(bundle: bundle);
 
-      expect(await WabFontLoader.loaded(WabFontTier.common), isTrue);
-      expect(await WabFontLoader.loaded(WabFontTier.full), isFalse);
+      // In while the first full face is still on its way.
+      expect(
+        await WabFontLoader.loaded(WabFontTier.common)
+            .timeout(const Duration(seconds: 5)),
+        isTrue,
+      );
+      expect(bundle.asked, ['$_fonts/WabZhengKai-Regular.ttf']);
+
+      until.complete();
+      expect(await WabFontLoader.loaded(WabFontTier.full), isTrue);
       expect(
           _files([
             for (final key in bundle.asked) (family: '', asset: key),
