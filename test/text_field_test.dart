@@ -138,4 +138,33 @@ void main() {
     expect(id(), node);
     handle.dispose();
   }, skip: wabIsIos());
+
+  testWidgets('a multiline field takes a controller, a name, and grows', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    final text = TextEditingController(text: '一行');
+    addTearDown(text.dispose);
+    await tester.pumpWidget(MaterialApp(
+      theme: WabTheme.materialTheme(),
+      home: Scaffold(
+        body: WabMultilineField(
+          controller: text,
+          labelText: '正文',
+          minLines: 1,
+          maxLines: null,
+        ),
+      ),
+    ));
+    expect(find.text('一行'), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('正文')), findsOneWidget);
+    final short = tester.getSize(find.byType(WabMultilineField)).height;
+    text.text = List.filled(8, '一行').join('\n');
+    await tester.pump();
+    expect(
+      tester.getSize(find.byType(WabMultilineField)).height,
+      greaterThan(short * 2),
+    );
+    semantics.dispose();
+  });
 }

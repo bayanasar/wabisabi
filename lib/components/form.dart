@@ -48,6 +48,10 @@ InputDecoration wabInputDecoration(
 }
 
 /// Multi-line field uses the stronger single book rule.
+///
+/// Give it a [controller] to read and set its text, as a formatting
+/// toolbar does, and a [labelText] for its name, shown and said to a
+/// screen reader. A null [maxLines] lets it grow with its text.
 class WabMultilineField extends StatelessWidget {
   const WabMultilineField({
     super.key,
@@ -55,28 +59,45 @@ class WabMultilineField extends StatelessWidget {
     this.onChanged,
     this.minLines = 3,
     this.maxLines = 5,
+    this.controller,
+    this.focusNode,
+    this.labelText,
   });
 
   final String? hintText;
   final ValueChanged<String>? onChanged;
   final int minLines;
-  final int maxLines;
+  final int? maxLines;
+  final TextEditingController? controller;
+  final FocusNode? focusNode;
+  final String? labelText;
 
   @override
-  Widget build(BuildContext context) => TextField(
-        minLines: minLines,
-        maxLines: maxLines,
-        onChanged: onChanged,
-        style: TextStyle(
-          color: WabTheme.of(context).textColor,
-          fontFamilyFallback: WabFonts.of(context).kaiFallback,
-        ),
-        decoration: wabInputDecoration(
-          context,
-          hintText: hintText,
-          kind: WabRuleKind.single,
-        ),
-      );
+  Widget build(BuildContext context) {
+    final wab = WabTheme.of(context);
+    return TextField(
+      controller: controller,
+      focusNode: focusNode,
+      minLines: minLines,
+      maxLines: maxLines,
+      onChanged: onChanged,
+      keyboardType: TextInputType.multiline,
+      style: TextStyle(
+        color: wab.textColor,
+        fontFamilyFallback: WabFonts.of(context).kaiFallback,
+      ),
+      decoration: wabInputDecoration(
+        context,
+        hintText: hintText,
+        kind: WabRuleKind.single,
+      ).copyWith(
+        labelText: labelText,
+        labelStyle: TextStyle(color: wab.mutedColor),
+        floatingLabelStyle: TextStyle(color: wab.textColor),
+        alignLabelWithHint: true,
+      ),
+    );
+  }
 }
 
 class WabCheckbox extends StatelessWidget {
