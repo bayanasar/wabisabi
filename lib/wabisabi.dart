@@ -43,6 +43,7 @@ export 'components/wab_utils.dart';
 export 'components/scaffold.dart';
 export 'components/button.dart';
 export 'components/seal_button.dart';
+export 'components/sign_in_button.dart';
 export 'components/text.dart';
 export 'components/form.dart';
 export 'components/image.dart';

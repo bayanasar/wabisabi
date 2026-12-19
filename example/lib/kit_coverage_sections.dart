@@ -356,6 +356,34 @@ class _KitOddsAndEndsSectionState extends State<KitOddsAndEndsSection> {
             ],
           ),
           const SizedBox(height: 6),
+          Text('WabSignInButton', style: _caption(wab)),
+          const SizedBox(height: 4),
+          Wrap(
+            spacing: 10,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              for (final size in WabSignInSize.values)
+                WabSignInButton(
+                  label: '以 茶 印 登 入',
+                  size: size,
+                  mark: WabSealMark(
+                    text: '茶',
+                    size: WabSignInButton.slotSize(size),
+                  ),
+                  onPressed: () {},
+                ),
+              WabSignInButton(label: '以 茶 印 登 入', onPressed: () {}),
+              const WabSignInButton(label: '以 茶 印 登 入'),
+              WabSignInButton(
+                label: '以 茶 印 登 入',
+                loading: true,
+                loadingLabel: '登 入 中',
+                onPressed: () {},
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
           Text('WabDivider', style: _caption(wab)),
           WabDivider(),
         ],

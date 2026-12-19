@@ -61,6 +61,15 @@
   `enableSuggestions`. On the Material form it also takes `labelText`, which
   names the field to a screen reader, `errorText`, drawn under it in the
   theme's seal red with the rule turned red, and a `suffix` inside the field.
+- `WabSignInButton`: the "sign in with …" button a service puts on its
+  sign-in page to send the person to an identity provider. A paper button
+  with a square mark slot before the label and an equal blank after it, so
+  the label is centred with or without a mark; with none, the slot is left
+  empty. Three sizes on the type ladder (`WabSignInSize.compact`, `regular`,
+  `large`: body, label and title), the slot φ times the type. Disabled when
+  `onPressed` is null; while `loading` it stays pressed, ignores presses,
+  keeps its width with a spinner in the slot, and announces `loadingLabel`.
+  Light or dark follows the theme.
 
 ## 0.3.1
 
