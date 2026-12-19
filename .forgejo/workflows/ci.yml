@@ -80,7 +80,7 @@ jobs:
       # one thing here with dependencies: the kit, and vertext, whose native
       # library does the slotting. The hook that builds that library needs a
       # Rust toolchain, which the image carries but does not put on PATH.
-      - name: The vertical-text theme, and the library it is a host for
+      - name: Put cargo's bin on PATH, for the native library's build hook
         run: |
           echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
       - run: flutter pub get
