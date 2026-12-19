@@ -87,6 +87,7 @@ class _WabListRowState extends State<WabListRow> {
             TextStyle(
               color: wab.mutedColor,
               fontSize: WabType.gloss,
+              fontWeight: FontWeight.w400,
               height: 1.35,
             ),
           ),
@@ -95,33 +96,43 @@ class _WabListRowState extends State<WabListRow> {
 
     final row = Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-      child: Row(
-        children: [
-          if (widget.leading case final leading?) ...[
-            leading,
-            const SizedBox(width: 10),
-          ],
-          Expanded(child: texts),
-          if (widget.trailing case final trailing?) ...[
-            const SizedBox(width: 10),
-            line(
-              trailing,
-              TextStyle(
-                color: wab.mutedColor,
-                fontSize: WabType.gloss,
-                height: 1.35,
+      // The trailing note takes what it needs up to two fifths of the
+      // row, and is cut short past that: the title keeps the rest.
+      child: LayoutBuilder(
+        builder: (context, constraints) => Row(
+          children: [
+            if (widget.leading case final leading?) ...[
+              leading,
+              const SizedBox(width: 10),
+            ],
+            Expanded(child: texts),
+            if (widget.trailing case final trailing?) ...[
+              const SizedBox(width: 10),
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: constraints.maxWidth * .4,
+                ),
+                child: line(
+                  trailing,
+                  TextStyle(
+                    color: wab.mutedColor,
+                    fontSize: WabType.gloss,
+                    fontWeight: FontWeight.w400,
+                    height: 1.35,
+                  ),
+                ),
               ),
-            ),
+            ],
           ],
-        ],
+        ),
       ),
     );
 
     final decorated = DecoratedBox(
       position: DecorationPosition.foreground,
       decoration: BoxDecoration(
-        border: Border(
-          left: widget.selected
+        border: BorderDirectional(
+          start: widget.selected
               ? BorderSide(color: wab.sealColor, width: edge * 2)
               : BorderSide.none,
         ),
