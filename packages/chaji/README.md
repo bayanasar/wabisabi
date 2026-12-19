@@ -48,6 +48,18 @@ Two rules chaji holds to, because breaking either ruins a document quietly:
 - **A run is never cut.** A bichig word turns as one slot. If what is left of
   a column cannot hold it, it begins the next one; if no column can hold it,
   it overruns rather than being divided.
+- **No column opens on a mark that may not open a line.** CLReq 6.1.1. The
+  page holds those marks two ways at once — a no-break group for the ones its
+  tables name, and the browser's own line breaking for the rest — and chaji,
+  which breaks its columns itself, owes both. So the rule is read off the
+  page's `may_not_start_a_line`, `may_not_end_a_line` and `joins` tables in
+  the pinned vertext commit, and matched against a slot's text rather than
+  its kind: vertext reports a lone `？` as a neutral slot and a `:` as one
+  that turns, and a rule written against the kinds would let either open a
+  column. A dash and an ellipsis, two slots each, go over whole. The page's tables
+  hold `〘〙`, `〖〗`, `｟｠` and `「」` but not `〚〛` or `｢｣`, which are the
+  same marks in another shape; chaji holds those two as well rather than let
+  a column open on a bracket, and says so in the source.
 
 A column is painted, so nothing inside it reaches a screen reader on its own:
 `ChajiText` gives the whole passage once as its semantic label, as the author

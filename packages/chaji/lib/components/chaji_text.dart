@@ -89,7 +89,11 @@ class ChajiText extends StatelessWidget {
     final columns = <List<ChajiSlotBox>>[];
     var run = <ChajiSlotBox>[];
     var filled = 0.0;
-    for (final box in boxes) {
+    // Walked by index, because whether a mark holds to its neighbour is a
+    // question about the whole run and not about one slot: a `—` is a
+    // connector alone and half a dash beside another.
+    for (var at = 0; at < boxes.length; at++) {
+      final box = boxes[at];
       if (run.isNotEmpty && filled + box.extent > length) {
         // The mark that may not open a column takes the slot before it down
         // with it — and if that slot is itself such a mark, the one before
@@ -97,16 +101,14 @@ class ChajiText extends StatelessWidget {
         // a mark that may not close a column goes over too. The page bounds
         // its no-break group at a box and four marks, and so does this.
         var hold = 0;
-        var held = box;
-        while (held.holdsToWhatCameBefore &&
+        while (ChajiSlotBox.holdsToWhatCameBefore(boxes, at - hold) &&
             hold < run.length &&
             hold < _groupLimit) {
-          held = run[run.length - 1 - hold];
           hold++;
         }
         while (hold < run.length &&
             hold < _groupLimit &&
-            run[run.length - 1 - hold].holdsToWhatComesAfter) {
+            ChajiSlotBox.holdsToWhatComesAfter(boxes, at - 1 - hold)) {
           hold++;
         }
         // Read by index: a column of marks longer than the bound asks this
@@ -132,8 +134,8 @@ class ChajiText extends StatelessWidget {
             hold < run.length &&
             (hold == 0 ||
                 (group <= length &&
-                    !run[run.length - hold].holdsToWhatCameBefore &&
-                    !run[run.length - hold - 1].holdsToWhatComesAfter));
+                    !ChajiSlotBox.holdsToWhatCameBefore(boxes, at - hold) &&
+                    !ChajiSlotBox.holdsToWhatComesAfter(boxes, at - hold - 1)));
         if (breaks) {
           final carried = run.sublist(run.length - hold);
           columns.add(run.sublist(0, run.length - hold));

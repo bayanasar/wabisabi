@@ -158,6 +158,105 @@ void main() {
   });
 
   testWidgets(
+    'the marks the page holds off a line head are held off a column head',
+    (tester) async {
+      // The page keeps a mark off a line's head two ways: a no-break group
+      // for the marks its `may_not_start_a_line` names, and the browser's own
+      // line breaking for the rest. chaji breaks its columns itself, so it
+      // owes both. vertext reports a lone `？` as `neutral`, a `:` as
+      // `vform`, and neither as a mark, so a rule reading the kinds let both
+      // open a column.
+      const theme = ChajiTheme();
+      Future<List<String>> columnsOf(String text, int cells) async {
+        await tester.pumpWidget(
+          framed(ChajiText(text), size: Size(400, theme.cell * cells)),
+        );
+        return tester
+            .widgetList<ChajiColumn>(find.byType(ChajiColumn))
+            .map((c) => c.boxes.map((b) => b.slot.text).join())
+            .toList();
+      }
+
+      // The issue's own example: five cells, and the second column must not
+      // open on the question mark.
+      expect(await columnsOf('山川异域天？地', 5), <String>['山川异域', '天？地']);
+
+      // The same for the half-width marks, the colon vertext turns, and the
+      // double primes CLReq lists but no bracket table does.
+      for (final mark in <String>[
+        '！',
+        '?',
+        '!',
+        ',',
+        '.',
+        ';',
+        ':',
+        '〞',
+        '〟',
+      ]) {
+        expect(await columnsOf('山川异域天$mark地', 5), <String>[
+          '山川异域',
+          '天$mark地',
+        ], reason: '$mark opened a column');
+      }
+
+      // A connector mark, an interpunct and a solidus hold to what came
+      // before them: the page's `joins`, which a bracket table does not
+      // cover.
+      for (final mark in <String>[
+        '～',
+        '〜',
+        '~',
+        '-',
+        '–',
+        '－',
+        '·',
+        '・',
+        '‧',
+        '/',
+        '／',
+      ]) {
+        expect(await columnsOf('山川异域天$mark地', 5), <String>[
+          '山川异域',
+          '天$mark地',
+        ], reason: '$mark opened a column');
+      }
+
+      // An opening double prime may not close a column either, as
+      // `may_not_end_a_line` has it: the mark goes over with what follows it
+      // and the column gives up a cell. Without the rule the first column
+      // would fill all five and end on the mark.
+      expect(await columnsOf('山川异域〝甲', 5), <String>['山川异域', '〝甲']);
+    },
+  );
+
+  testWidgets('a dash and an ellipsis are one mark in two slots', (
+    tester,
+  ) async {
+    // Each is two slots, and the page leaves holding them together to the
+    // browser, which will not break inside either. Nothing breaks a column
+    // for chaji, so the pair goes over whole.
+    const theme = ChajiTheme();
+    Future<List<String>> columnsOf(String text, int cells) async {
+      await tester.pumpWidget(
+        framed(ChajiText(text), size: Size(400, theme.cell * cells)),
+      );
+      return tester
+          .widgetList<ChajiColumn>(find.byType(ChajiColumn))
+          .map((c) => c.boxes.map((b) => b.slot.text).join())
+          .toList();
+    }
+
+    expect(await columnsOf('山川——地', 3), <String>['山川', '——地']);
+    expect(await columnsOf('山川……地', 3), <String>['山川', '……地']);
+
+    // Only a pair. A longer run is a run, as the page says of the
+    // connectors: held whole it could outrun any column, so it breaks where
+    // it falls and the third mark opens the next column.
+    expect(await columnsOf('山川———地', 3), <String>['山川—', '——地']);
+  });
+
+  testWidgets(
     'a column neither opens on a pause mark nor closes on a bracket',
     (tester) async {
       // CLReq 6.1.1. Five cells of column, so the mark would fall at the
