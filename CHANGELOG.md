@@ -43,6 +43,14 @@
   drawn in the full face alone once it is in.
 - The bundle holds the Latin cut too, 0.26 MB. The common cuts are web-only
   assets, so Android and Linux bundles grow by that alone.
+### Fixed
+
+- `WabButton` takes keyboard focus: Tab reaches it, Enter or Space presses
+  it, and while the focus is shown it rises as under a pointer and is ruled
+  round with a double frame's outer rule. A screen reader hears a button,
+  named by its label, enabled or not. Before, it was a bare gesture: no
+  focus, no key, and no button to assistive technology. It takes a
+  `focusNode` and `autofocus`.
 
 ## 0.3.1
 

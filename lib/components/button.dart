@@ -12,6 +12,7 @@ import '../materials/cloth_weave.dart';
 import '../materials/deckle_border.dart';
 import '../materials/deckle_surface.dart';
 import '../materials/jade_texture.dart';
+import '../materials/rule_frame.dart';
 import '../materials/paper_texture.dart';
 import '../materials/rubbing_texture.dart';
 import '../materials/wood_slab.dart';
@@ -29,6 +30,11 @@ enum WabButtonVisualState { normal, hover, pressed, disabled }
 /// - hover: rises slightly, catches more light and casts a wider contact shadow
 /// - pressed: compresses into the sheet, darkens and loses lift
 /// - disabled: remains materially recognisable but recedes strongly
+///
+/// It takes keyboard focus like any control: Tab reaches it, Enter or Space
+/// presses it, and while the focus is shown it rises as under a pointer and
+/// is ruled round with the outer rule of a double frame, square, in ink. To a
+/// screen reader it is a button, enabled or not, named by its label.
 class WabButton extends StatefulWidget {
   const WabButton({
     super.key,
@@ -40,6 +46,8 @@ class WabButton extends StatefulWidget {
     this.seed,
     this.expand = false,
     this.state,
+    this.focusNode,
+    this.autofocus = false,
   });
 
   final Widget child;
@@ -54,6 +62,9 @@ class WabButton extends StatefulWidget {
   /// pointer/touch interaction drives the state normally.
   final WabButtonVisualState? state;
 
+  final FocusNode? focusNode;
+  final bool autofocus;
+
   @override
   State<WabButton> createState() => _WabButtonState();
 }
@@ -61,10 +72,17 @@ class WabButton extends StatefulWidget {
 class _WabButtonState extends State<WabButton> {
   WabButtonVisualState _state = WabButtonVisualState.normal;
   bool _hovering = false;
+  bool _focusShown = false;
 
   WabButtonVisualState get _effectiveState {
     if (widget.onPressed == null) return WabButtonVisualState.disabled;
-    return widget.state ?? _state;
+    if (widget.state != null) return widget.state!;
+    // Focus shown lifts the button as a pointer over it does, unless it is
+    // being pressed.
+    if (_focusShown && _state == WabButtonVisualState.normal) {
+      return WabButtonVisualState.hover;
+    }
+    return _state;
   }
 
   void _set(WabButtonVisualState value) {
@@ -206,7 +224,8 @@ class _WabButtonState extends State<WabButton> {
       0,
     ]);
 
-    return MouseRegion(
+    final enabled = widget.onPressed != null;
+    Widget pressable = MouseRegion(
       cursor: widget.onPressed == null
           ? SystemMouseCursors.basic
           : SystemMouseCursors.click,
@@ -218,14 +237,23 @@ class _WabButtonState extends State<WabButton> {
         _hovering = false;
         _set(WabButtonVisualState.normal);
       },
+      // No handler at all when disabled, so the semantics carry no tap.
       child: GestureDetector(
-        onTapDown: (_) => _set(WabButtonVisualState.pressed),
-        onTapUp: (_) => _set(
-          _hovering ? WabButtonVisualState.hover : WabButtonVisualState.normal,
-        ),
-        onTapCancel: () => _set(
-          _hovering ? WabButtonVisualState.hover : WabButtonVisualState.normal,
-        ),
+        onTapDown: enabled ? (_) => _set(WabButtonVisualState.pressed) : null,
+        onTapUp: enabled
+            ? (_) => _set(
+                  _hovering
+                      ? WabButtonVisualState.hover
+                      : WabButtonVisualState.normal,
+                )
+            : null,
+        onTapCancel: enabled
+            ? () => _set(
+                  _hovering
+                      ? WabButtonVisualState.hover
+                      : WabButtonVisualState.normal,
+                )
+            : null,
         onTap: widget.onPressed,
         child: AnimatedOpacity(
           opacity: opacity,
@@ -246,6 +274,65 @@ class _WabButtonState extends State<WabButton> {
             ),
           ),
         ),
+      ),
+    );
+
+    if (_focusShown && enabled) {
+      // The outer rule of a double frame, a rule's gap clear of the button.
+      const outside = -(WAB_RULE_GAP + WAB_RULE_OUTER_WIDTH);
+      pressable = Stack(
+        clipBehavior: Clip.none,
+        children: [
+          pressable,
+          Positioned(
+            left: outside,
+            top: outside,
+            right: outside,
+            bottom: outside,
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  border: Border.all(
+                    color: wab.textColor,
+                    width: WabRuleFrame.ruleWidth(WabRuleKind.double),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      );
+    }
+
+    return Semantics(
+      container: true,
+      button: true,
+      enabled: enabled,
+      child: FocusableActionDetector(
+        enabled: enabled,
+        focusNode: widget.focusNode,
+        autofocus: widget.autofocus,
+        mouseCursor: MouseCursor.defer,
+        onShowFocusHighlight: (shown) {
+          if (_focusShown != shown) setState(() => _focusShown = shown);
+        },
+        // Enter is ButtonActivateIntent on the web and Space ActivateIntent
+        // everywhere, so both, as Material's InkWell does.
+        actions: <Type, Action<Intent>>{
+          ActivateIntent: CallbackAction<ActivateIntent>(
+            onInvoke: (_) {
+              widget.onPressed?.call();
+              return null;
+            },
+          ),
+          ButtonActivateIntent: CallbackAction<ButtonActivateIntent>(
+            onInvoke: (_) {
+              widget.onPressed?.call();
+              return null;
+            },
+          ),
+        },
+        child: pressable,
       ),
     );
   }
