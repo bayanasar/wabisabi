@@ -285,6 +285,7 @@ class KitOddsAndEndsSection extends StatefulWidget {
 class _KitOddsAndEndsSectionState extends State<KitOddsAndEndsSection> {
   String _tea = 'sencha';
   int _count = 3;
+  final List<String> _guests = ['盧 仝', '皎 然', '茶 聖'];
 
   @override
   Widget build(BuildContext context) {
@@ -444,6 +445,31 @@ class _KitOddsAndEndsSectionState extends State<KitOddsAndEndsSection> {
                   child: Center(child: Text('茶 單', style: _caption(wab))),
                 ),
               ],
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'WabTokenField · WabToken · WabTokenTone · WabTokenSuggestion',
+            style: _caption(wab),
+          ),
+          const SizedBox(height: 4),
+          SizedBox(
+            width: 264,
+            child: WabTokenField(
+              labelText: '茶 客',
+              tokens: [
+                for (final (i, guest) in _guests.indexed)
+                  WabToken(
+                    guest,
+                    tone: WabTokenTone.values[i % WabTokenTone.values.length],
+                  ),
+              ],
+              suggestions: const [
+                WabTokenSuggestion(label: '陸 羽', value: '陸羽', detail: '茶 經'),
+              ],
+              removeLabel: (guest) => '請 $guest 離 席',
+              onAdd: (guest) => setState(() => _guests.add(guest)),
+              onRemove: (i) => setState(() => _guests.removeAt(i)),
             ),
           ),
           const SizedBox(height: 6),

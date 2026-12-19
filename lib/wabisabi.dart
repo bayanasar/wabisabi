@@ -53,6 +53,7 @@ export 'components/badge.dart';
 export 'components/sidebar.dart';
 export 'components/list_row.dart';
 export 'components/panes.dart';
+export 'components/token_field.dart';
 export 'components/banner.dart';
 export 'components/editorial_banner.dart';
 export 'components/tag.dart';
