@@ -176,8 +176,12 @@ class WabTextFormField extends WabWidget {
       ),
     );
     return Semantics(
+      // valid, not none, without an error: an annotated Semantics always,
+      // so the field keeps one node as the error comes and goes. With none
+      // the node changed hands each time, and on the web the focused input
+      // was rebuilt empty under the person typing.
       validationResult: errorText == null
-          ? SemanticsValidationResult.none
+          ? SemanticsValidationResult.valid
           : SemanticsValidationResult.invalid,
       child: field,
     );

@@ -124,12 +124,18 @@ void main() {
         .getSemantics(find.byType(EditableText))
         .getSemanticsData()
         .validationResult;
+    int id() => tester.getSemantics(find.byType(EditableText)).id;
     await tester.pumpWidget(_app(const WabTextFormField(labelText: '密碼')));
     expect(result(), isNot(SemanticsValidationResult.invalid));
+    final node = id();
     await tester.pumpWidget(
       _app(const WabTextFormField(labelText: '密碼', errorText: '不對')),
     );
     expect(result(), SemanticsValidationResult.invalid);
+    expect(id(), node, reason: 'the same node, not a new one');
+    await tester.pumpWidget(_app(const WabTextFormField(labelText: '密碼')));
+    expect(result(), isNot(SemanticsValidationResult.invalid));
+    expect(id(), node);
     handle.dispose();
   }, skip: wabIsIos());
 }

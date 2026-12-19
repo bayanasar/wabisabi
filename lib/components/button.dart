@@ -525,7 +525,9 @@ class WabTextLink extends StatefulWidget {
   final String label;
   final VoidCallback? onPressed;
 
-  /// Size and face. Colour and underline stay the link's.
+  /// Size and face. Colour and underline stay the link's. With no fallback
+  /// of its own it falls back on kai, unless it names a package: a package
+  /// would be put before the kit's fallbacks, so such a style names its own.
   final TextStyle? style;
   final FocusNode? focusNode;
   final bool autofocus;
@@ -548,9 +550,12 @@ class _WabTextLinkState extends State<WabTextLink> {
     // theme style carries both.
     final caller = widget.style;
     final kai = WabFonts.of(context).kaiFallback;
+    // A style that names a package puts it before every fallback too, so
+    // the kit's chain cannot go under it: such a style names its own.
+    final packaged = caller?.fontFamily?.startsWith('packages/') ?? false;
     final face = caller == null
         ? TextStyle(fontFamilyFallback: kai)
-        : caller.fontFamilyFallback == null
+        : caller.fontFamilyFallback == null && !packaged
             ? caller.copyWith(fontFamilyFallback: kai)
             : caller;
     Widget text = Text(

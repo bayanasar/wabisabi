@@ -138,6 +138,15 @@ void main() {
           .fontFamilyFallback,
       WabFonts.of(tester.element(find.byType(WabTextLink))).kaiFallback,
     );
+    // A packaged style's fallbacks would all be prefixed with its package;
+    // the kit adds none rather than a broken chain.
+    final packaged = await styled(
+      const TextStyle(fontFamily: 'Brand', package: 'brand_kit'),
+    );
+    expect(
+      packaged.fontFamilyFallback ?? const <String>[],
+      isNot(contains(startsWith('packages/brand_kit/packages/'))),
+    );
     final plain = await styled(null);
     expect(
       plain.fontFamilyFallback,
