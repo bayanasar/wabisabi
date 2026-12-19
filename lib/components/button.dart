@@ -20,28 +20,35 @@ import '../theme/type_scale.dart';
 
 /// The focus shown on a control: the outer rule of a double frame, square, in
 /// ink, a rule's gap clear of it.
-Widget _focusRing(WabColors wab, Widget child) {
+///
+/// Always the same [Stack] around [child], with the rule in it or not, so
+/// showing the focus never rebuilds the control: a tap begun under it still
+/// ends, and its animations carry on. [StackFit.passthrough] hands [child] the
+/// constraints it would have had without the ring.
+Widget _focusRing(WabColors wab, {required bool shown, required Widget child}) {
   const outside = -(WAB_RULE_GAP + WAB_RULE_OUTER_WIDTH);
   return Stack(
     clipBehavior: Clip.none,
+    fit: StackFit.passthrough,
     children: [
       child,
-      Positioned(
-        left: outside,
-        top: outside,
-        right: outside,
-        bottom: outside,
-        child: IgnorePointer(
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              border: Border.all(
-                color: wab.textColor,
-                width: WabRuleFrame.ruleWidth(WabRuleKind.double),
+      if (shown)
+        Positioned(
+          left: outside,
+          top: outside,
+          right: outside,
+          bottom: outside,
+          child: IgnorePointer(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                border: Border.all(
+                  color: wab.textColor,
+                  width: WabRuleFrame.ruleWidth(WabRuleKind.double),
+                ),
               ),
             ),
           ),
         ),
-      ),
     ],
   );
 }
@@ -323,7 +330,8 @@ class _WabButtonState extends State<WabButton> {
       ),
     );
 
-    if (_focusShown && enabled) pressable = _focusRing(wab, pressable);
+    pressable =
+        _focusRing(wab, shown: _focusShown && enabled, child: pressable);
 
     return Semantics(
       container: true,
@@ -540,7 +548,7 @@ class _WabTextLinkState extends State<WabTextLink> {
         decorationColor: hot ? wab.textColor : wab.lineColor,
       ).merge(widget.style),
     );
-    if (_focusShown && enabled) text = _focusRing(wab, text);
+    text = _focusRing(wab, shown: _focusShown && enabled, child: text);
     return Semantics(
       container: true,
       button: true,

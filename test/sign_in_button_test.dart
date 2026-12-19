@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wabisabi/wabisabi.dart';
 
@@ -40,9 +41,20 @@ void main() {
 
     await tester.tap(find.byType(WabSignInButton));
     expect(presses, 0);
+    // On the button's own node, where a screen reader is.
     expect(
-      tester.getSemantics(find.byType(WabSignInButton)).value,
-      '登錄中',
+      tester.getSemantics(find.byType(WabButton)),
+      matchesSemantics(
+        label: '用 X 登錄',
+        value: '登錄中',
+        isButton: true,
+        hasEnabledState: true,
+        isEnabled: true,
+        isFocusable: true,
+        isLiveRegion: true,
+        hasTapAction: true,
+        hasFocusAction: true,
+      ),
     );
     // Busy, not unavailable: not faded as a disabled button is.
     final opacity = tester.widget<AnimatedOpacity>(find.descendant(
@@ -51,6 +63,69 @@ void main() {
     ));
     expect(opacity.opacity, 1.0);
     handle.dispose();
+  });
+
+  testWidgets('expanded, the label is centred in the whole button',
+      (tester) async {
+    for (final mark in [null, _mark]) {
+      await tester.pumpWidget(_app(SizedBox(
+        width: 360,
+        child: WabSignInButton(
+          label: '用 X 登錄',
+          mark: mark,
+          expand: true,
+          onPressed: () {},
+        ),
+      )));
+      final button = tester.getRect(find.byType(WabSignInButton));
+      expect(button.width, 360);
+      final label = tester.getCenter(find.text('用 X 登錄'));
+      expect((label.dx - button.center.dx).abs(), lessThan(0.5),
+          reason: '$mark');
+    }
+  });
+
+  testWidgets('starting to load keeps the focus on the button', (tester) async {
+    final node = FocusNode();
+    addTearDown(node.dispose);
+    Widget button(bool loading) => _app(Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const TextField(),
+            WabSignInButton(
+              label: '用 X 登錄',
+              focusNode: node,
+              loading: loading,
+              loadingLabel: '登錄中',
+              onPressed: () {},
+            ),
+          ],
+        ));
+    await tester.pumpWidget(button(false));
+    await tester.tap(find.byType(TextField));
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+    expect(node.hasFocus, isTrue);
+    final state = tester.state(find.byType(WabButton));
+
+    await tester.pumpWidget(button(true));
+    expect(node.hasFocus, isTrue);
+    expect(tester.state(find.byType(WabButton)), same(state));
+    await tester.pumpWidget(button(false));
+    expect(tester.state(find.byType(WabButton)), same(state));
+  });
+
+  testWidgets('loading with no onPressed is busy, not faded', (tester) async {
+    await tester.pumpWidget(_app(const WabSignInButton(
+      label: '用 X 登錄',
+      loading: true,
+    )));
+    final opacity = tester.widget<AnimatedOpacity>(find.descendant(
+      of: find.byType(WabSignInButton),
+      matching: find.byType(AnimatedOpacity),
+    ));
+    expect(opacity.opacity, 1.0);
   });
 
   testWidgets('the label is centred, mark or no mark', (tester) async {

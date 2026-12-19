@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -47,14 +48,26 @@ void main() {
 
   testWidgets('Enter presses it on the web shortcut map too', (tester) async {
     var presses = 0;
-    await tester.pumpWidget(
-      Shortcuts(
-        shortcuts: const <ShortcutActivator, Intent>{
-          SingleActivator(LogicalKeyboardKey.enter): ButtonActivateIntent(),
-        },
-        child: _form(onPressed: () => presses++),
+    // The app's whole map replaced by the web's two keys, so Enter cannot
+    // fall through to the ActivateIntent the other platforms give it.
+    await tester.pumpWidget(MaterialApp(
+      theme: WabTheme.materialTheme(),
+      shortcuts: const <ShortcutActivator, Intent>{
+        SingleActivator(LogicalKeyboardKey.tab): NextFocusIntent(),
+        SingleActivator(LogicalKeyboardKey.enter): ButtonActivateIntent(),
+      },
+      home: Scaffold(
+        body: Column(
+          children: [
+            const TextField(),
+            WabButton(
+              onPressed: () => presses++,
+              child: const Text('下一步'),
+            ),
+          ],
+        ),
       ),
-    );
+    ));
     await tester.tap(find.byType(TextField));
     await tester.pump();
     await tester.sendKeyEvent(LogicalKeyboardKey.tab);
@@ -62,6 +75,76 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.pump();
     expect(presses, 1);
+  });
+
+  testWidgets('a touch that starts with the focus shown still presses',
+      (tester) async {
+    var presses = 0;
+    await tester.pumpWidget(_form(onPressed: () => presses++));
+    await tester.tap(find.byType(TextField));
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+    expect(_ring(), findsOneWidget);
+    final region = tester.element(find
+        .descendant(
+          of: find.byType(WabButton),
+          matching: find.byType(MouseRegion),
+        )
+        .first);
+
+    // The touch turns the focus highlight off mid-press.
+    final touch = await tester.startGesture(
+      tester.getCenter(find.byType(WabButton)),
+      kind: PointerDeviceKind.touch,
+    );
+    await tester.pump();
+    await touch.up();
+    await tester.pumpAndSettle();
+    expect(presses, 1);
+    expect(
+      tester.element(find
+          .descendant(
+            of: find.byType(WabButton),
+            matching: find.byType(MouseRegion),
+          )
+          .first),
+      same(region),
+      reason: 'showing or hiding the focus must not rebuild the button',
+    );
+  });
+
+  testWidgets('a stretched button keeps its size when focused', (tester) async {
+    await tester.pumpWidget(MaterialApp(
+      theme: WabTheme.materialTheme(),
+      home: Scaffold(
+        body: Column(
+          children: [
+            const TextField(),
+            SizedBox(
+              width: 240,
+              height: 56,
+              child: WabButton(
+                kind: WabMaterialKind.wood,
+                onPressed: () {},
+                child: const Text('確認'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    ));
+    Size surface() => tester.getSize(find.descendant(
+          of: find.byType(WabButton),
+          matching: find.byType(AnimatedContainer),
+        ));
+    expect(surface(), const Size(240, 56));
+    await tester.tap(find.byType(TextField));
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pumpAndSettle();
+    expect(_ring(), findsOneWidget);
+    expect(surface(), const Size(240, 56));
   });
 
   testWidgets('a disabled button takes no focus and no key', (tester) async {

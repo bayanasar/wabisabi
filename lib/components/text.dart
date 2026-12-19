@@ -48,9 +48,9 @@ class WabWarningText extends StatelessWidget {
 /// the form in an [AutofillGroup]), the keyboard's [keyboardType] and
 /// [textInputAction], [onFieldSubmitted] for Enter. [labelText] names the
 /// field to a screen reader as well as on screen, and [errorText] is shown
-/// under it in the theme's seal red and read out with it. [labelText],
-/// [errorText] and [suffix] are drawn on the Material form only; the
-/// Cupertino row has no slot for them.
+/// under it in the theme's seal red and read out with it. On the Cupertino
+/// form [labelText] is the row's prefix; [errorText] and [suffix] are drawn
+/// on the Material form only, as the Cupertino row has no slot for them.
 class WabTextFormField extends WabWidget {
   const WabTextFormField({
     super.key,
@@ -117,6 +117,12 @@ class WabTextFormField extends WabWidget {
         autocorrect: autocorrect,
         enableSuggestions: enableSuggestions,
         placeholder: hint ?? hintText,
+        prefix: labelText == null
+            ? null
+            : Text(
+                labelText!,
+                style: TextStyle(color: WabTheme.of(context).mutedColor),
+              ),
         padding: EdgeInsets.all(padding),
         style: TextStyle(color: WabTheme.of(context).textColor),
         decoration:

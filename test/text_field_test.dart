@@ -54,8 +54,12 @@ void main() {
     expect(node.hasFocus, isTrue);
   });
 
+  // The Material form: on macOS the kit draws the Cupertino one, which has no
+  // error or suffix slot.
+  final material = wabIsIos() ? 'the Cupertino form has no such slot' : null;
+
   testWidgets('label and error are drawn, in seal red, and read out',
-      (tester) async {
+      skip: material != null, (tester) async {
     final handle = tester.ensureSemantics();
     await tester.pumpWidget(_app(const WabTextFormField(
       labelText: '賬號',
@@ -74,7 +78,8 @@ void main() {
     handle.dispose();
   });
 
-  testWidgets('a suffix sits inside the field', (tester) async {
+  testWidgets('a suffix sits inside the field', skip: material != null,
+      (tester) async {
     await tester.pumpWidget(_app(const WabTextFormField(
       obscureText: true,
       suffix: Text('顯示'),

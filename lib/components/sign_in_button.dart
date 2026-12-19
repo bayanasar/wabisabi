@@ -27,8 +27,9 @@ enum WabSignInSize {
 /// that has no mark yet.
 ///
 /// Light or dark follows the theme. [onPressed] null disables it. While
-/// [loading] it stays pressed into the sheet, ignores presses, and a screen
-/// reader hears [loadingLabel] after the label.
+/// [loading], whatever [onPressed] is, it stays pressed into the sheet,
+/// ignores presses, keeps its focus, and a screen reader hears
+/// [loadingLabel] after the label.
 ///
 /// Every size is derived from its rung: the slot is the type size times φ, the
 /// padding the type size across and the type size over φ up and down.
@@ -89,6 +90,11 @@ class WabSignInButton extends StatelessWidget {
           )
         : mark;
 
+    final label = Text(
+      this.label,
+      textAlign: TextAlign.center,
+      style: TextStyle(fontSize: type),
+    );
     final row = Row(
       mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
       children: [
@@ -101,24 +107,20 @@ class WabSignInButton extends StatelessWidget {
                 ),
         ),
         SizedBox(width: type / _phi),
-        Flexible(
-          child: Text(
-            label,
-            textAlign: TextAlign.center,
-            style: TextStyle(fontSize: type),
-          ),
-        ),
+        // Expanded, the label takes the width between the slot and its
+        // mirror, so it is centred in the whole button.
+        if (expand) Expanded(child: label) else Flexible(child: label),
         SizedBox(width: type / _phi),
         SizedBox.square(dimension: slot),
       ],
     );
 
+    // Loading wins over disabled: a button that is working looks busy,
+    // pressed into the sheet, not unavailable, whatever onPressed is.
     final button = WabButton(
       kind: WabMaterialKind.paper,
-      // Pressed into the sheet while working, and deaf to further presses, but
-      // not faded: it is busy, not unavailable.
-      onPressed: onPressed == null ? null : (loading ? _ignore : onPressed),
-      state: loading && onPressed != null ? WabButtonVisualState.pressed : null,
+      onPressed: loading ? _ignore : onPressed,
+      state: loading ? WabButtonVisualState.pressed : null,
       padding: EdgeInsets.symmetric(horizontal: type, vertical: type / _phi),
       expand: expand,
       focusNode: focusNode,
@@ -126,8 +128,16 @@ class WabSignInButton extends StatelessWidget {
       child: row,
     );
 
-    if (!loading || loadingLabel == null) return button;
-    return Semantics(value: loadingLabel, liveRegion: true, child: button);
+    // Always the same wrapper, so starting or finishing never rebuilds the
+    // button (or drops its focus); merged, so the button's own node carries
+    // the value and the live region.
+    return MergeSemantics(
+      child: Semantics(
+        value: loading ? loadingLabel : null,
+        liveRegion: loading && loadingLabel != null,
+        child: button,
+      ),
+    );
   }
 
   static void _ignore() {}
