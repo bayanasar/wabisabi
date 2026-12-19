@@ -102,4 +102,16 @@ void main() {
         tester.getSemantics(find.byType(EditableText)).label, contains('賬號'));
     handle.dispose();
   });
+
+  testWidgets('a long error wraps under a narrow field, not cut short',
+      (tester) async {
+    const error = '賬號應寫成 名字@域名，例如 someone@example.com，'
+        '不要有空格，也不要寫成網址';
+    await tester.pumpWidget(_app(const SizedBox(
+      width: 200,
+      child: WabTextFormField(labelText: '賬號', errorText: error),
+    )));
+    expect(tester.getSize(find.text(error)).height,
+        greaterThan(2 * WabType.label));
+  }, skip: wabIsIos());
 }

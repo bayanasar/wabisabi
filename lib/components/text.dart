@@ -158,6 +158,8 @@ class WabTextFormField extends WabWidget {
         labelStyle: TextStyle(color: wab.mutedColor),
         floatingLabelStyle: TextStyle(color: wab.textColor),
         errorText: errorText,
+        // An error is a sentence for a person, not a code: never cut short.
+        errorMaxLines: 4,
         errorStyle: TextStyle(
           color: wab.sealColor,
           fontSize: WabType.label,
