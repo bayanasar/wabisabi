@@ -300,11 +300,13 @@ class _WabTokenFieldState extends State<WabTokenField> {
       return KeyEventResult.handled;
     }
     // Enter adds what is typed, as a separator would, and is no line
-    // break: unless a suggestion is highlighted, chosen below. An input
-    // method composing takes Enter to end composing; with Control, Meta or
-    // Alt it is a shortcut of the page's.
-    if (_isEnter(key) && (_composing || _modified())) {
-      return KeyEventResult.ignored;
+    // break: unless a suggestion is highlighted, chosen below. With
+    // Control, Meta or Alt it is a shortcut of the page's. An input method
+    // composing takes it to end composing: the platform has it, and no
+    // shortcut of the page's, such as a dialog's Enter, goes off.
+    if (_isEnter(key) && _modified()) return KeyEventResult.ignored;
+    if (_isEnter(key) && _composing) {
+      return KeyEventResult.skipRemainingHandlers;
     }
     if (_isEnter(key) && (_highlight == null || !_offering)) {
       _submit(_text.text);

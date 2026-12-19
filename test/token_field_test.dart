@@ -555,7 +555,28 @@ void main() {
     testWidgets('Enter while an input method composes is left to it', (
       tester,
     ) async {
-      await tester.pumpWidget(const _Host());
+      var submitted = 0;
+      final added = <String>[];
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: WabTheme.materialTheme(),
+          home: Scaffold(
+            body: CallbackShortcuts(
+              // A dialog's Enter, around the field.
+              bindings: {
+                const SingleActivator(LogicalKeyboardKey.enter): () =>
+                    submitted++,
+              },
+              child: WabTokenField(
+                tokens: const [],
+                removeLabel: (l) => l,
+                onAdd: added.add,
+                onRemove: (_) {},
+              ),
+            ),
+          ),
+        ),
+      );
       await tester.showKeyboard(_input);
       tester.testTextInput.updateEditingValue(
         const TextEditingValue(
@@ -565,13 +586,15 @@ void main() {
         ),
       );
       await tester.pump();
-      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      // Not handled by Flutter: the input method has it.
+      expect(await tester.sendKeyEvent(LogicalKeyboardKey.enter), isFalse);
       await tester.pump();
-      expect(_host(tester).entries, isEmpty);
+      expect(added, isEmpty);
+      expect(submitted, 0, reason: 'nor the dialog\'s');
       expect(tester.widget<EditableText>(_input).controller.text, 'wang fang');
     });
 
-    testWidgets('Control or Meta with Enter is the page\'s shortcut', (
+    testWidgets('Control, Meta or Alt with Enter is the page\'s shortcut', (
       tester,
     ) async {
       var sent = 0;
@@ -585,6 +608,8 @@ void main() {
                 const SingleActivator(LogicalKeyboardKey.enter, control: true):
                     () => sent++,
                 const SingleActivator(LogicalKeyboardKey.enter, meta: true):
+                    () => sent++,
+                const SingleActivator(LogicalKeyboardKey.enter, alt: true):
                     () => sent++,
               },
               child: WabTokenField(
@@ -602,13 +627,14 @@ void main() {
       for (final mod in [
         LogicalKeyboardKey.controlLeft,
         LogicalKeyboardKey.metaLeft,
+        LogicalKeyboardKey.altLeft,
       ]) {
         await tester.sendKeyDownEvent(mod);
         await tester.sendKeyEvent(LogicalKeyboardKey.enter);
         await tester.sendKeyUpEvent(mod);
         await tester.pump();
       }
-      expect(sent, 2);
+      expect(sent, 3);
       expect(added, isEmpty);
     });
 
