@@ -359,7 +359,7 @@ class _Chip extends StatelessWidget {
     final marked = token.tone != WabTokenTone.plain;
     final ink = error ? wab.paperWhite : wab.textColor;
     return Container(
-      padding: const EdgeInsets.only(left: 8),
+      padding: const EdgeInsetsDirectional.only(start: 8),
       decoration: BoxDecoration(
         color: error ? wab.sealColor : wab.surfaceColor,
         border: Border.all(
@@ -372,17 +372,24 @@ class _Chip extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Semantics(
-            container: true,
-            label:
-                [token.label, if (token.note case final note?) note].join(', '),
-            excludeSemantics: true,
-            child: Text(
-              token.label,
-              style: TextStyle(
-                color: ink,
-                fontSize: WabType.gloss,
-                fontFamilyFallback: kai,
+          // A token longer than the field is cut short, never past its edge.
+          Flexible(
+            child: Semantics(
+              container: true,
+              label: [
+                token.label,
+                if (token.note case final note?) note,
+              ].join(', '),
+              excludeSemantics: true,
+              child: Text(
+                token.label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: ink,
+                  fontSize: WabType.gloss,
+                  fontFamilyFallback: kai,
+                ),
               ),
             ),
           ),

@@ -188,4 +188,36 @@ void main() {
     await tester.pump();
     expect(_host(tester).entries, ['zz@acme.com']);
   });
+
+  testWidgets('a token longer than the field is cut short, not overflowed', (
+    tester,
+  ) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: WabTheme.materialTheme(),
+        home: Scaffold(
+          body: Center(
+            child: SizedBox(
+              width: 200,
+              child: WabTokenField(
+                tokens: const [
+                  WabToken('a-rather-long-address@example.org'),
+                ],
+                onAdd: (_) {},
+                onRemove: (_) {},
+                removeLabel: (l) => 'Remove $l',
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(tester.takeException(), isNull);
+    // The remove button is still on screen, inside the field.
+    final field = tester.getRect(find.byType(WabTokenField));
+    final close = tester.getRect(find.byIcon(Icons.close));
+    expect(field.contains(close.centerRight - const Offset(1, 0)), isTrue);
+  });
 }
