@@ -551,5 +551,100 @@ void main() {
       expect(find.bySemanticsLabel('To'), findsOneWidget);
       semantics.dispose();
     });
+
+    testWidgets('Enter while an input method composes is left to it', (
+      tester,
+    ) async {
+      await tester.pumpWidget(const _Host());
+      await tester.showKeyboard(_input);
+      tester.testTextInput.updateEditingValue(
+        const TextEditingValue(
+          text: 'wang fang',
+          selection: TextSelection.collapsed(offset: 9),
+          composing: TextRange(start: 0, end: 9),
+        ),
+      );
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pump();
+      expect(_host(tester).entries, isEmpty);
+      expect(tester.widget<EditableText>(_input).controller.text, 'wang fang');
+    });
+
+    testWidgets('Control or Meta with Enter is the page\'s shortcut', (
+      tester,
+    ) async {
+      var sent = 0;
+      final added = <String>[];
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: WabTheme.materialTheme(),
+          home: Scaffold(
+            body: CallbackShortcuts(
+              bindings: {
+                const SingleActivator(LogicalKeyboardKey.enter, control: true):
+                    () => sent++,
+                const SingleActivator(LogicalKeyboardKey.enter, meta: true):
+                    () => sent++,
+              },
+              child: WabTokenField(
+                tokens: const [],
+                removeLabel: (l) => l,
+                onAdd: added.add,
+                onRemove: (_) {},
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(_input);
+      await tester.enterText(_input, 'a@x.com');
+      for (final mod in [
+        LogicalKeyboardKey.controlLeft,
+        LogicalKeyboardKey.metaLeft,
+      ]) {
+        await tester.sendKeyDownEvent(mod);
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        await tester.sendKeyUpEvent(mod);
+        await tester.pump();
+      }
+      expect(sent, 2);
+      expect(added, isEmpty);
+    });
+
+    testWidgets(
+        'the hint is back after Enter, though the caller does not '
+        'build', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: WabTheme.materialTheme(),
+          home: Scaffold(
+            body: WabTokenField(
+              tokens: const [],
+              hintText: 'Add',
+              removeLabel: (l) => l,
+              // Refused, and nothing built again.
+              onAdd: (_) {},
+              onRemove: (_) {},
+            ),
+          ),
+        ),
+      );
+      InputDecorator outer() => tester.widget<InputDecorator>(
+            find
+                .descendant(
+                  of: find.byType(WabTokenField),
+                  matching: find.byType(InputDecorator),
+                )
+                .first,
+          );
+      await tester.tap(_input);
+      await tester.enterText(_input, 'nobody');
+      await tester.pump();
+      expect(outer().isEmpty, isFalse);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pump();
+      expect(outer().isEmpty, isTrue);
+    });
   });
 }

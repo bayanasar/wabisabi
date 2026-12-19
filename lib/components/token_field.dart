@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -273,6 +274,11 @@ class _WabTokenFieldState extends State<WabTokenField> {
     _focus.requestFocus();
   }
 
+  static bool _modified() {
+    final k = HardwareKeyboard.instance;
+    return k.isControlPressed || k.isMetaPressed || k.isAltPressed;
+  }
+
   static bool _isEnter(LogicalKeyboardKey key) =>
       key == LogicalKeyboardKey.enter || key == LogicalKeyboardKey.numpadEnter;
 
@@ -294,7 +300,12 @@ class _WabTokenFieldState extends State<WabTokenField> {
       return KeyEventResult.handled;
     }
     // Enter adds what is typed, as a separator would, and is no line
-    // break: unless a suggestion is highlighted, chosen below.
+    // break: unless a suggestion is highlighted, chosen below. An input
+    // method composing takes Enter to end composing; with Control, Meta or
+    // Alt it is a shortcut of the page's.
+    if (_isEnter(key) && (_composing || _modified())) {
+      return KeyEventResult.ignored;
+    }
     if (_isEnter(key) && (_highlight == null || !_offering)) {
       _submit(_text.text);
       return KeyEventResult.handled;
@@ -381,7 +392,12 @@ class _WabTokenFieldState extends State<WabTokenField> {
                       // splits on them. Enter adds (_onKey).
                       maxLines: null,
                       textInputAction: TextInputAction.next,
-                      keyboardType: TextInputType.emailAddress,
+                      // On the web an address keyboard is an <input>, which
+                      // drops the line breaks of a paste; a multiline one
+                      // is a <textarea>, which keeps them.
+                      keyboardType: kIsWeb
+                          ? TextInputType.multiline
+                          : TextInputType.emailAddress,
                       autocorrect: false,
                       enableSuggestions: false,
                       style: TextStyle(
