@@ -49,7 +49,8 @@ class WabWarningText extends StatelessWidget {
 /// [textInputAction], [onFieldSubmitted] for Enter. [labelText] names the
 /// field to a screen reader as well as on screen, and [errorText] is shown
 /// under it in the theme's seal red and read out with it. On the Cupertino
-/// form [labelText] is the row's prefix; [errorText] and [suffix] are drawn
+/// form [labelText] is the row's prefix, which the field's semantics take in
+/// as its name; [errorText] and [suffix] are drawn
 /// on the Material form only, as the Cupertino row has no slot for them.
 class WabTextFormField extends WabWidget {
   const WabTextFormField({

@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -114,6 +115,44 @@ void main() {
     expect(tester.state(find.byType(WabButton)), same(state));
     await tester.pumpWidget(button(false));
     expect(tester.state(find.byType(WabButton)), same(state));
+  });
+
+  testWidgets('a pointer that leaves while loading does not leave it lifted',
+      (tester) async {
+    var loading = false;
+    late StateSetter set;
+    await tester.pumpWidget(_app(StatefulBuilder(builder: (context, setState) {
+      set = setState;
+      return WabSignInButton(
+        label: '用 X 登錄',
+        loading: loading,
+        onPressed: () => setState(() => loading = true),
+      );
+    })));
+    Matrix4 transform() => tester
+        .widget<AnimatedContainer>(find.descendant(
+          of: find.byType(WabSignInButton),
+          matching: find.byType(AnimatedContainer),
+        ))
+        .transform!;
+    final resting = transform();
+
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer(location: Offset.zero);
+    addTearDown(mouse.removePointer);
+    await mouse.moveTo(tester.getCenter(find.byType(WabSignInButton)));
+    await tester.pump();
+    expect(transform(), isNot(resting), reason: 'hover lifts it');
+    await mouse.down(tester.getCenter(find.byType(WabSignInButton)));
+    await mouse.up();
+    await tester.pump();
+    expect(loading, isTrue);
+
+    await mouse.moveTo(Offset.zero);
+    await tester.pump();
+    set(() => loading = false);
+    await tester.pump();
+    expect(transform(), resting);
   });
 
   testWidgets('loading with no onPressed is busy, not faded', (tester) async {

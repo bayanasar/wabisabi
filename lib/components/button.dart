@@ -138,8 +138,10 @@ class _WabButtonState extends State<WabButton> {
     return _state;
   }
 
+  /// Tracks the pointer even while [WabButton.state] overrides what is drawn,
+  /// so the button is right the moment the override ends: a pointer that left
+  /// while it was loading does not leave it lifted.
   void _set(WabButtonVisualState value) {
-    if (widget.state != null || widget.onPressed == null) return;
     if (_state != value) setState(() => _state = value);
   }
 
@@ -522,6 +524,8 @@ class WabTextLink extends StatefulWidget {
 
   final String label;
   final VoidCallback? onPressed;
+
+  /// Size and face. Colour and underline stay the link's.
   final TextStyle? style;
   final FocusNode? focusNode;
   final bool autofocus;
@@ -539,14 +543,17 @@ class _WabTextLinkState extends State<WabTextLink> {
     final wab = WabTheme.of(context);
     final enabled = widget.onPressed != null;
     final hot = enabled && (_hot || _focusShown);
+    // The caller's style sets size and face; colour and underline are the
+    // link's, laid over it, as a theme style carries both.
+    final own = TextStyle(
+      color: enabled ? wab.textColor : wab.mutedColor,
+      fontFamilyFallback: WabFonts.of(context).kaiFallback,
+      decoration: enabled ? TextDecoration.underline : TextDecoration.none,
+      decorationColor: hot ? wab.textColor : wab.lineColor,
+    );
     Widget text = Text(
       widget.label,
-      style: TextStyle(
-        color: enabled ? wab.textColor : wab.mutedColor,
-        fontFamilyFallback: WabFonts.of(context).kaiFallback,
-        decoration: enabled ? TextDecoration.underline : TextDecoration.none,
-        decorationColor: hot ? wab.textColor : wab.lineColor,
-      ).merge(widget.style),
+      style: widget.style?.merge(own) ?? own,
     );
     text = _focusRing(wab, shown: _focusShown && enabled, child: text);
     return Semantics(

@@ -88,4 +88,18 @@ void main() {
     final suffix = tester.getRect(find.text('顯示'));
     expect(field.contains(suffix.center), isTrue);
   });
+
+  testWidgets('on the Cupertino form the label names the field',
+      (tester) async {
+    final handle = tester.ensureSemantics();
+    // Drawn on any host: the form the kit picks on iOS and macOS.
+    await tester.pumpWidget(_app(Builder(
+      builder: (context) => const WabTextFormField(labelText: '賬號')
+          .createCupertinoWidget(context),
+    )));
+    expect(find.text('賬號'), findsOneWidget);
+    expect(
+        tester.getSemantics(find.byType(EditableText)).label, contains('賬號'));
+    handle.dispose();
+  });
 }

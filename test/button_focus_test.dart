@@ -86,12 +86,14 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.tab);
     await tester.pump();
     expect(_ring(), findsOneWidget);
+    // The innermost of the button's own widgets: rebuilt if anything around it
+    // is.
     final region = tester.element(find
         .descendant(
           of: find.byType(WabButton),
-          matching: find.byType(MouseRegion),
+          matching: find.byType(AnimatedContainer),
         )
-        .first);
+        .last);
 
     // The touch turns the focus highlight off mid-press.
     final touch = await tester.startGesture(
@@ -106,9 +108,9 @@ void main() {
       tester.element(find
           .descendant(
             of: find.byType(WabButton),
-            matching: find.byType(MouseRegion),
+            matching: find.byType(AnimatedContainer),
           )
-          .first),
+          .last),
       same(region),
       reason: 'showing or hiding the focus must not rebuild the button',
     );

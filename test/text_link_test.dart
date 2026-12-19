@@ -85,4 +85,33 @@ void main() {
     );
     handle.dispose();
   });
+
+  testWidgets('a theme style sizes the link but keeps its underline and mute',
+      (tester) async {
+    Future<TextStyle> styled(VoidCallback? onPressed) async {
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(MaterialApp(
+        theme: WabTheme.materialTheme(),
+        home: Builder(
+          builder: (context) => WabTextLink(
+            label: '換一個',
+            // A theme style carries decoration none and a colour.
+            style: Theme.of(context).textTheme.bodySmall,
+            onPressed: onPressed,
+          ),
+        ),
+      ));
+      return _style(tester);
+    }
+
+    final enabled = await styled(() {});
+    final context = tester.element(find.byType(WabTextLink));
+    expect(enabled.decoration, TextDecoration.underline);
+    expect(enabled.fontSize, Theme.of(context).textTheme.bodySmall!.fontSize);
+    final disabled = await styled(null);
+    expect(
+      disabled.color,
+      WabTheme.of(tester.element(find.byType(WabTextLink))).mutedColor,
+    );
+  });
 }
