@@ -70,6 +70,10 @@
   `onPressed` is null; while `loading` it stays pressed, ignores presses,
   keeps its width with a spinner in the slot, and announces `loadingLabel`.
   Light or dark follows the theme.
+- `WabTextLink`: an action set inline in running text. Ink with the page's
+  rule as underline, turned to ink under a pointer or with the focus shown,
+  and ruled round on focus as `WabButton` is. Keyboard and screen reader as
+  `WabButton`; disabled, muted and not underlined.
 
 ## 0.3.1
 

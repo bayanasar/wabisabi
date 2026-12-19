@@ -1,0 +1,88 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:wabisabi/wabisabi.dart';
+
+Widget _app(VoidCallback? onPressed) => MaterialApp(
+      theme: WabTheme.materialTheme(),
+      home: Scaffold(
+        body: Column(
+          children: [
+            const TextField(),
+            WabTextLink(label: '換一個', onPressed: onPressed),
+          ],
+        ),
+      ),
+    );
+
+TextStyle _style(WidgetTester tester) =>
+    tester.widget<Text>(find.text('換一個')).style!;
+
+void main() {
+  testWidgets('a tap, Enter and Space press it', (tester) async {
+    var presses = 0;
+    await tester.pumpWidget(_app(() => presses++));
+    await tester.tap(find.text('換一個'));
+    expect(presses, 1);
+    await tester.tap(find.byType(TextField));
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.sendKeyEvent(LogicalKeyboardKey.space);
+    expect(presses, 3);
+  });
+
+  testWidgets('focus turns the underline to ink and rules it round',
+      (tester) async {
+    await tester.pumpWidget(_app(() {}));
+    final wab = WabTheme.of(tester.element(find.byType(WabTextLink)));
+    expect(_style(tester).decoration, TextDecoration.underline);
+    expect(_style(tester).decorationColor, wab.lineColor);
+    await tester.tap(find.byType(TextField));
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+    expect(_style(tester).decorationColor, wab.textColor);
+    expect(
+      find.descendant(
+        of: find.byType(WabTextLink),
+        matching: find.byType(DecoratedBox),
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('a screen reader hears a button; disabled it is muted',
+      (tester) async {
+    final handle = tester.ensureSemantics();
+    await tester.pumpWidget(_app(() {}));
+    expect(
+      tester.getSemantics(find.byType(WabTextLink)),
+      matchesSemantics(
+        label: '換一個',
+        isButton: true,
+        hasEnabledState: true,
+        isEnabled: true,
+        isFocusable: true,
+        hasTapAction: true,
+        hasFocusAction: true,
+      ),
+    );
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(_app(null));
+    final wab = WabTheme.of(tester.element(find.byType(WabTextLink)));
+    expect(_style(tester).color, wab.mutedColor);
+    expect(_style(tester).decoration, TextDecoration.none);
+    expect(
+      tester.getSemantics(find.byType(WabTextLink)),
+      matchesSemantics(
+        label: '換一個',
+        isButton: true,
+        hasEnabledState: true,
+        isEnabled: false,
+      ),
+    );
+    handle.dispose();
+  });
+}

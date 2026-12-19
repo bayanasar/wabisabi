@@ -356,6 +356,16 @@ class _KitOddsAndEndsSectionState extends State<KitOddsAndEndsSection> {
             ],
           ),
           const SizedBox(height: 6),
+          Text('WabTextLink', style: _caption(wab)),
+          const SizedBox(height: 4),
+          Wrap(
+            spacing: 16,
+            children: [
+              WabTextLink(label: '換 一 盞', onPressed: () {}),
+              const WabTextLink(label: '茶 已 盡'),
+            ],
+          ),
+          const SizedBox(height: 6),
           Text('WabSignInButton', style: _caption(wab)),
           const SizedBox(height: 4),
           Wrap(

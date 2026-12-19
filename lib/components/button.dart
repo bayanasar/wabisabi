@@ -18,6 +18,52 @@ import '../materials/rubbing_texture.dart';
 import '../materials/wood_slab.dart';
 import '../theme/type_scale.dart';
 
+/// The focus shown on a control: the outer rule of a double frame, square, in
+/// ink, a rule's gap clear of it.
+Widget _focusRing(WabColors wab, Widget child) {
+  const outside = -(WAB_RULE_GAP + WAB_RULE_OUTER_WIDTH);
+  return Stack(
+    clipBehavior: Clip.none,
+    children: [
+      child,
+      Positioned(
+        left: outside,
+        top: outside,
+        right: outside,
+        bottom: outside,
+        child: IgnorePointer(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              border: Border.all(
+                color: wab.textColor,
+                width: WabRuleFrame.ruleWidth(WabRuleKind.double),
+              ),
+            ),
+          ),
+        ),
+      ),
+    ],
+  );
+}
+
+/// Enter is ButtonActivateIntent on the web and Space ActivateIntent
+/// everywhere, so both, as Material's InkWell does.
+Map<Type, Action<Intent>> _pressActions(VoidCallback? onPressed) =>
+    <Type, Action<Intent>>{
+      ActivateIntent: CallbackAction<ActivateIntent>(
+        onInvoke: (_) {
+          onPressed?.call();
+          return null;
+        },
+      ),
+      ButtonActivateIntent: CallbackAction<ButtonActivateIntent>(
+        onInvoke: (_) {
+          onPressed?.call();
+          return null;
+        },
+      ),
+    };
+
 /// Physical action surfaces. Material is part of state/meaning, not decoration.
 enum WabMaterialKind { paper, wood, cloth, seal, jade, baiwen, zhuwen }
 
@@ -277,32 +323,7 @@ class _WabButtonState extends State<WabButton> {
       ),
     );
 
-    if (_focusShown && enabled) {
-      // The outer rule of a double frame, a rule's gap clear of the button.
-      const outside = -(WAB_RULE_GAP + WAB_RULE_OUTER_WIDTH);
-      pressable = Stack(
-        clipBehavior: Clip.none,
-        children: [
-          pressable,
-          Positioned(
-            left: outside,
-            top: outside,
-            right: outside,
-            bottom: outside,
-            child: IgnorePointer(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  border: Border.all(
-                    color: wab.textColor,
-                    width: WabRuleFrame.ruleWidth(WabRuleKind.double),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
-      );
-    }
+    if (_focusShown && enabled) pressable = _focusRing(wab, pressable);
 
     return Semantics(
       container: true,
@@ -316,22 +337,7 @@ class _WabButtonState extends State<WabButton> {
         onShowFocusHighlight: (shown) {
           if (_focusShown != shown) setState(() => _focusShown = shown);
         },
-        // Enter is ButtonActivateIntent on the web and Space ActivateIntent
-        // everywhere, so both, as Material's InkWell does.
-        actions: <Type, Action<Intent>>{
-          ActivateIntent: CallbackAction<ActivateIntent>(
-            onInvoke: (_) {
-              widget.onPressed?.call();
-              return null;
-            },
-          ),
-          ButtonActivateIntent: CallbackAction<ButtonActivateIntent>(
-            onInvoke: (_) {
-              widget.onPressed?.call();
-              return null;
-            },
-          ),
-        },
+        actions: _pressActions(widget.onPressed),
         child: pressable,
       ),
     );
@@ -482,6 +488,77 @@ class WabIconButton extends StatelessWidget {
           if (label != null) const SizedBox(width: 6),
           if (label != null) label!,
         ],
+      ),
+    );
+  }
+}
+
+/// An action set inline in running text: 「換一個」 after an address, 「顯示」
+/// in a password field, a way out under a form.
+///
+/// Ink, underlined with the page's rule; under a pointer or with the focus
+/// shown the underline turns to ink, and the focus is ruled round as on
+/// [WabButton]. Tab reaches it, Enter or Space presses it, and a screen
+/// reader hears a button. Disabled when [onPressed] is null: muted, no
+/// underline, no focus. The type follows the surrounding [DefaultTextStyle]
+/// unless [style] says otherwise.
+class WabTextLink extends StatefulWidget {
+  const WabTextLink({
+    super.key,
+    required this.label,
+    this.onPressed,
+    this.style,
+    this.focusNode,
+    this.autofocus = false,
+  });
+
+  final String label;
+  final VoidCallback? onPressed;
+  final TextStyle? style;
+  final FocusNode? focusNode;
+  final bool autofocus;
+
+  @override
+  State<WabTextLink> createState() => _WabTextLinkState();
+}
+
+class _WabTextLinkState extends State<WabTextLink> {
+  bool _hot = false;
+  bool _focusShown = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final wab = WabTheme.of(context);
+    final enabled = widget.onPressed != null;
+    final hot = enabled && (_hot || _focusShown);
+    Widget text = Text(
+      widget.label,
+      style: TextStyle(
+        color: enabled ? wab.textColor : wab.mutedColor,
+        fontFamilyFallback: WabFonts.of(context).kaiFallback,
+        decoration: enabled ? TextDecoration.underline : TextDecoration.none,
+        decorationColor: hot ? wab.textColor : wab.lineColor,
+      ).merge(widget.style),
+    );
+    if (_focusShown && enabled) text = _focusRing(wab, text);
+    return Semantics(
+      container: true,
+      button: true,
+      enabled: enabled,
+      child: FocusableActionDetector(
+        enabled: enabled,
+        focusNode: widget.focusNode,
+        autofocus: widget.autofocus,
+        mouseCursor:
+            enabled ? SystemMouseCursors.click : SystemMouseCursors.basic,
+        onShowHoverHighlight: (v) {
+          if (_hot != v) setState(() => _hot = v);
+        },
+        onShowFocusHighlight: (v) {
+          if (_focusShown != v) setState(() => _focusShown = v);
+        },
+        actions: _pressActions(widget.onPressed),
+        child: GestureDetector(onTap: widget.onPressed, child: text),
       ),
     );
   }
