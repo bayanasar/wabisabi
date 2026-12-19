@@ -543,17 +543,19 @@ class _WabTextLinkState extends State<WabTextLink> {
     final wab = WabTheme.of(context);
     final enabled = widget.onPressed != null;
     final hot = enabled && (_hot || _focusShown);
-    // The caller's style sets size and face; colour and underline are the
-    // link's, laid over it, as a theme style carries both.
-    final own = TextStyle(
-      color: enabled ? wab.textColor : wab.mutedColor,
+    // The caller's style sets size and face, the kai fallback only where it
+    // names none; colour and underline are the link's, laid over it, as a
+    // theme style carries both.
+    final face = TextStyle(
       fontFamilyFallback: WabFonts.of(context).kaiFallback,
-      decoration: enabled ? TextDecoration.underline : TextDecoration.none,
-      decorationColor: hot ? wab.textColor : wab.lineColor,
-    );
+    ).merge(widget.style);
     Widget text = Text(
       widget.label,
-      style: widget.style?.merge(own) ?? own,
+      style: face.copyWith(
+        color: enabled ? wab.textColor : wab.mutedColor,
+        decoration: enabled ? TextDecoration.underline : TextDecoration.none,
+        decorationColor: hot ? wab.textColor : wab.lineColor,
+      ),
     );
     text = _focusRing(wab, shown: _focusShown && enabled, child: text);
     return Semantics(

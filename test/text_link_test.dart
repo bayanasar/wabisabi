@@ -114,4 +114,28 @@ void main() {
       WabTheme.of(tester.element(find.byType(WabTextLink))).mutedColor,
     );
   });
+
+  testWidgets('a face the caller names is kept; kai only by default',
+      (tester) async {
+    Future<TextStyle> styled(TextStyle? style) async {
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(MaterialApp(
+        theme: WabTheme.materialTheme(),
+        home: WabTextLink(label: '換一個', style: style, onPressed: () {}),
+      ));
+      return _style(tester);
+    }
+
+    const mono = ['Mono A', 'Mono B'];
+    expect(
+      (await styled(const TextStyle(fontFamilyFallback: mono)))
+          .fontFamilyFallback,
+      mono,
+    );
+    final plain = await styled(null);
+    expect(
+      plain.fontFamilyFallback,
+      WabFonts.of(tester.element(find.byType(WabTextLink))).kaiFallback,
+    );
+  });
 }
