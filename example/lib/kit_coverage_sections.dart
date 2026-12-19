@@ -394,6 +394,59 @@ class _KitOddsAndEndsSectionState extends State<KitOddsAndEndsSection> {
             ],
           ),
           const SizedBox(height: 6),
+          Text('WabListRow', style: _caption(wab)),
+          const SizedBox(height: 4),
+          SizedBox(
+            width: 264,
+            child: Column(
+              children: [
+                WabListRow(
+                  leading: const WabSealMark(text: '茶', size: 28),
+                  title: const Text('雨 前 龍 井'),
+                  subtitle: const Text('新 茶 已 到 ， 請 嘗'),
+                  trailing: const Text('九 時'),
+                  emphasised: true,
+                  onTap: () {},
+                ),
+                WabListRow(
+                  title: const Text('白 毫 銀 針'),
+                  subtitle: const Text('存 了 三 年'),
+                  trailing: const Text('昨 日'),
+                  selected: true,
+                  onTap: () {},
+                ),
+                const WabListRow(title: Text('茶 已 盡')),
+              ],
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text('WabPanes · WabPane · WabWidth', style: _caption(wab)),
+          const SizedBox(height: 4),
+          SizedBox(
+            width: 264,
+            height: 46,
+            child: WabPanes(
+              panes: [
+                WabPane(
+                  width: 64,
+                  child: Center(child: Text('茶 目', style: _caption(wab))),
+                ),
+                WabPane(
+                  child: Center(
+                    child: Text(
+                      WabWidth.forWidth(264).name,
+                      style: _caption(wab),
+                    ),
+                  ),
+                ),
+                WabPane(
+                  flex: 2,
+                  child: Center(child: Text('茶 單', style: _caption(wab))),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 6),
           Text('WabDivider', style: _caption(wab)),
           WabDivider(),
         ],
