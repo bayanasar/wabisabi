@@ -301,4 +301,20 @@ void main() {
         moreOrLessEquals(rest * 2 / 3));
     expect(tester.getSize(find.byKey(const Key('a'))).height, 100);
   });
+
+  testWidgets('a row with no trailing note can be sized by its content', (
+    tester,
+  ) async {
+    await tester.pumpWidget(MaterialApp(
+      theme: WabTheme.materialTheme(),
+      home: Scaffold(
+        body: Center(
+          child: IntrinsicWidth(
+            child: WabListRow(title: const Text('In a dialog'), onTap: () {}),
+          ),
+        ),
+      ),
+    ));
+    expect(tester.takeException(), isNull);
+  });
 }

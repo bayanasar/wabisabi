@@ -94,12 +94,7 @@ class _WabListRowState extends State<WabListRow> {
       ],
     );
 
-    final row = Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-      // The trailing note takes what it needs up to two fifths of the
-      // row, and is cut short past that: the title keeps the rest.
-      child: LayoutBuilder(
-        builder: (context, constraints) => Row(
+    Widget rowOf(double maxWidth) => Row(
           children: [
             if (widget.leading case final leading?) ...[
               leading,
@@ -109,9 +104,7 @@ class _WabListRowState extends State<WabListRow> {
             if (widget.trailing case final trailing?) ...[
               const SizedBox(width: 10),
               ConstrainedBox(
-                constraints: BoxConstraints(
-                  maxWidth: constraints.maxWidth * .4,
-                ),
+                constraints: BoxConstraints(maxWidth: maxWidth * .4),
                 child: line(
                   trailing,
                   TextStyle(
@@ -124,8 +117,19 @@ class _WabListRowState extends State<WabListRow> {
               ),
             ],
           ],
-        ),
-      ),
+        );
+
+    final row = Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      // The trailing note takes what it needs up to two fifths of the
+      // row, and is cut short past that: the title keeps the rest. Only a
+      // row with one measures its width first, as a row without one can
+      // then still be sized by its content (a dialog, a menu).
+      child: widget.trailing == null
+          ? rowOf(double.infinity)
+          : LayoutBuilder(
+              builder: (context, constraints) => rowOf(constraints.maxWidth),
+            ),
     );
 
     final decorated = DecoratedBox(

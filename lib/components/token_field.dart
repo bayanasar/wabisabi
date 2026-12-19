@@ -48,8 +48,10 @@ class WabTokenSuggestion {
 /// A field whose entries become tokens: addresses, tags, names.
 ///
 /// What is typed becomes a token at a separator (comma, semicolon, space,
-/// either width), at Enter and when the field loses the focus; pasted text
-/// with separators becomes several at once. The field does not keep the
+/// either width, or a line break), at Enter and when the field loses the
+/// focus; pasted text with separators becomes several at once. Text an
+/// input method is still composing is left whole: a pinyin syllable break
+/// is no separator. The field does not keep the
 /// tokens: it hands each entry to [onAdd], trimmed, and draws [tokens] as
 /// given, so the caller decides what an entry is and how it is marked.
 ///
@@ -93,7 +95,20 @@ class WabTokenField extends StatefulWidget {
   final bool autofocus;
 
   /// What ends an entry.
-  static const separators = {',', ';', '，', '；', '、', ' ', '\n'};
+  static const separators = {
+    ',',
+    ';',
+    '，',
+    '；',
+    '、',
+    ' ',
+    '\u3000',
+    '\n',
+    '\r',
+  };
+
+  static bool _separates(int rune) =>
+      separators.contains(String.fromCharCode(rune));
 
   @override
   State<WabTokenField> createState() => _WabTokenFieldState();
@@ -121,10 +136,27 @@ class _WabTokenFieldState extends State<WabTokenField> {
       (old.focusNode ?? _ownFocus)?.removeListener(_onFocus);
       _focus.addListener(_onFocus);
     }
-    if (!identical(old.suggestions, widget.suggestions)) {
+    // New suggestions, not merely a new list of the same: the highlight
+    // and an Escape stand until what is offered changes.
+    if (!_sameSuggestions(old.suggestions, widget.suggestions)) {
       _highlight = null;
       _dismissed = false;
     }
+    if (_highlight case final h? when h >= widget.suggestions.length) {
+      _highlight = null;
+    }
+  }
+
+  static bool _sameSuggestions(
+    List<WabTokenSuggestion> a,
+    List<WabTokenSuggestion> b,
+  ) {
+    if (identical(a, b)) return true;
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i].value != b[i].value || a[i].label != b[i].label) return false;
+    }
+    return true;
   }
 
   @override
@@ -136,7 +168,13 @@ class _WabTokenFieldState extends State<WabTokenField> {
   }
 
   void _onFocus() {
-    if (!_focus.hasFocus) _commit(_text.text);
+    if (_focus.hasFocus) {
+      // Come back to: what is offered is offered again.
+      _dismissed = false;
+    } else {
+      _commit(_text.text);
+      _highlight = null;
+    }
     setState(() {});
   }
 
@@ -159,7 +197,7 @@ class _WabTokenFieldState extends State<WabTokenField> {
     final current = StringBuffer();
     for (final rune in text.runes) {
       final c = String.fromCharCode(rune);
-      if (WabTokenField.separators.contains(c)) {
+      if (WabTokenField._separates(rune)) {
         if (current.toString().trim().isNotEmpty) {
           entries.add(current.toString().trim());
         }
@@ -175,8 +213,13 @@ class _WabTokenFieldState extends State<WabTokenField> {
   }
 
   void _changed(String text) {
-    final last = text.isEmpty ? null : text.characters.last;
-    if (text.characters.any(WabTokenField.separators.contains)) {
+    // Changed text offers something else: nothing is highlighted in it.
+    _highlight = null;
+    final composing = _text.value.composing;
+    final unfinished = composing.isValid && !composing.isCollapsed;
+    // Code points, not grapheme clusters: \r\n is one cluster, and two
+    // separators.
+    if (!unfinished && text.runes.any(WabTokenField._separates)) {
       // Everything up to the last separator is entries; after it, the
       // start of the next one.
       var cut = text.length;
@@ -197,11 +240,13 @@ class _WabTokenFieldState extends State<WabTokenField> {
     } else {
       widget.onChanged?.call(text);
     }
-    if (last != null) setState(() => _dismissed = false);
+    // Also when emptied: the hint comes back.
+    setState(() => _dismissed = text.isEmpty && _dismissed);
   }
 
   void _choose(WabTokenSuggestion s) {
     widget.onAdd(s.value);
+    _highlight = null;
     _text.clear();
     widget.onChanged?.call('');
     _focus.requestFocus();
@@ -229,11 +274,18 @@ class _WabTokenFieldState extends State<WabTokenField> {
       return KeyEventResult.handled;
     }
     if (key == LogicalKeyboardKey.escape) {
-      setState(() => _dismissed = true);
+      setState(() {
+        _dismissed = true;
+        _highlight = null;
+      });
       return KeyEventResult.handled;
     }
-    if (key == LogicalKeyboardKey.enter && _highlight != null) {
-      _choose(widget.suggestions[_highlight!]);
+    final h = _highlight;
+    if ((key == LogicalKeyboardKey.enter ||
+            key == LogicalKeyboardKey.numpadEnter) &&
+        h != null &&
+        h < n) {
+      _choose(widget.suggestions[h]);
       return KeyEventResult.handled;
     }
     return KeyEventResult.ignored;
@@ -277,28 +329,34 @@ class _WabTokenFieldState extends State<WabTokenField> {
                 onKeyEvent: _onKey,
                 skipTraversal: true,
                 canRequestFocus: false,
-                child: TextField(
-                  controller: _text,
-                  focusNode: _focus,
-                  autofocus: widget.autofocus,
-                  onChanged: _changed,
-                  onSubmitted: (text) {
-                    _commit(text);
-                    _focus.requestFocus();
-                  },
-                  textInputAction: TextInputAction.next,
-                  keyboardType: TextInputType.emailAddress,
-                  autocorrect: false,
-                  enableSuggestions: false,
-                  style: TextStyle(
-                    color: wab.textColor,
-                    fontSize: WabType.body,
-                    fontFamilyFallback: kai,
+                // The field's name, said with the text being typed.
+                child: MergeSemantics(
+                  child: Semantics(
+                    label: widget.labelText,
+                    child: TextField(
+                      controller: _text,
+                      focusNode: _focus,
+                      autofocus: widget.autofocus,
+                      onChanged: _changed,
+                      onSubmitted: (text) {
+                        _commit(text);
+                        _focus.requestFocus();
+                      },
+                      textInputAction: TextInputAction.next,
+                      keyboardType: TextInputType.emailAddress,
+                      autocorrect: false,
+                      enableSuggestions: false,
+                      style: TextStyle(
+                        color: wab.textColor,
+                        fontSize: WabType.body,
+                        fontFamilyFallback: kai,
+                      ),
+                      decoration: InputDecoration.collapsed(
+                        hintText: null,
+                        border: InputBorder.none,
+                      ).copyWith(isDense: true),
+                    ),
                   ),
-                  decoration: InputDecoration.collapsed(
-                    hintText: null,
-                    border: InputBorder.none,
-                  ).copyWith(isDense: true),
                 ),
               ),
             ),
@@ -306,36 +364,42 @@ class _WabTokenFieldState extends State<WabTokenField> {
         ],
       ),
     );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        GestureDetector(onTap: _focus.requestFocus, child: field),
-        if (_offering)
-          DecoratedBox(
-            decoration: BoxDecoration(
-              color: wab.surfaceColor,
-              border: Border.all(
-                color: wab.lineColor,
-                width: WabRuleFrame.ruleWidth(WabRuleKind.thin),
+    // All of it is the text field's own as far as a press goes: pressing a
+    // suggestion, a token's remove button or the field around the text,
+    // with a mouse or on the web, does not take the focus away first, and
+    // with it the text not yet a token.
+    return TextFieldTapRegion(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          GestureDetector(onTap: _focus.requestFocus, child: field),
+          if (_offering)
+            DecoratedBox(
+              decoration: BoxDecoration(
+                color: wab.surfaceColor,
+                border: Border.all(
+                  color: wab.lineColor,
+                  width: WabRuleFrame.ruleWidth(WabRuleKind.thin),
+                ),
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (final (i, s) in widget.suggestions.indexed)
+                    ExcludeFocus(
+                      child: WabListRow(
+                        title: Text(s.label),
+                        subtitle: s.detail == null ? null : Text(s.detail!),
+                        selected: i == _highlight,
+                        onTap: () => _choose(s),
+                      ),
+                    ),
+                ],
               ),
             ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                for (final (i, s) in widget.suggestions.indexed)
-                  ExcludeFocus(
-                    child: WabListRow(
-                      title: Text(s.label),
-                      subtitle: s.detail == null ? null : Text(s.detail!),
-                      selected: i == _highlight,
-                      onTap: () => _choose(s),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-      ],
+        ],
+      ),
     );
   }
 }
@@ -397,6 +461,8 @@ class _Chip extends StatelessWidget {
             container: true,
             button: true,
             label: removeLabel,
+            // Its own tap, as the button's is excluded with the rest.
+            onTap: onRemove,
             excludeSemantics: true,
             child: InkResponse(
               onTap: onRemove,

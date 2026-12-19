@@ -167,4 +167,22 @@ void main() {
     );
     semantics.dispose();
   });
+
+  testWidgets('a multiline field takes the focus node it is given', (
+    tester,
+  ) async {
+    final focus = FocusNode();
+    addTearDown(focus.dispose);
+    await tester.pumpWidget(MaterialApp(
+      theme: WabTheme.materialTheme(),
+      home: Scaffold(body: WabMultilineField(focusNode: focus)),
+    ));
+    focus.requestFocus();
+    await tester.pump();
+    expect(
+      tester.widget<EditableText>(find.byType(EditableText)).focusNode,
+      same(focus),
+    );
+    expect(focus.hasFocus, isTrue);
+  });
 }
