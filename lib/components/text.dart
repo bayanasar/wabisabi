@@ -42,6 +42,15 @@ class WabWarningText extends StatelessWidget {
 
 /// Single-line text field uses the thin book rule (the inner rule of a double
 /// frame). Multi-line fields use [WabRuleKind.single] in `form.dart`.
+///
+/// Everything a sign-in form needs reaches the field underneath: a
+/// [controller] and [focusNode], [autofillHints] for password managers (wrap
+/// the form in an [AutofillGroup]), the keyboard's [keyboardType] and
+/// [textInputAction], [onFieldSubmitted] for Enter. [labelText] names the
+/// field to a screen reader as well as on screen, and [errorText] is shown
+/// under it in the theme's seal red and read out with it. [labelText],
+/// [errorText] and [suffix] are drawn on the Material form only; the
+/// Cupertino row has no slot for them.
 class WabTextFormField extends WabWidget {
   const WabTextFormField({
     super.key,
@@ -52,6 +61,20 @@ class WabTextFormField extends WabWidget {
     this.obscureText = false,
     this.borderRadius = 0.0,
     this.padding = 15.0,
+    this.controller,
+    this.focusNode,
+    this.autofocus = false,
+    this.enabled,
+    this.readOnly = false,
+    this.labelText,
+    this.errorText,
+    this.suffix,
+    this.keyboardType,
+    this.textInputAction,
+    this.onFieldSubmitted,
+    this.autofillHints,
+    this.autocorrect = true,
+    this.enableSuggestions = true,
   });
 
   final FormFieldValidator<String>? validator;
@@ -61,13 +84,38 @@ class WabTextFormField extends WabWidget {
   final bool obscureText;
   final double borderRadius;
   final double padding;
+  final TextEditingController? controller;
+  final FocusNode? focusNode;
+  final bool autofocus;
+  final bool? enabled;
+  final bool readOnly;
+  final String? labelText;
+  final String? errorText;
+  final Widget? suffix;
+  final TextInputType? keyboardType;
+  final TextInputAction? textInputAction;
+  final ValueChanged<String>? onFieldSubmitted;
+  final Iterable<String>? autofillHints;
+  final bool autocorrect;
+  final bool enableSuggestions;
 
   @override
   CupertinoTextFormFieldRow createCupertinoWidget(BuildContext context) =>
       CupertinoTextFormFieldRow(
+        controller: controller,
+        focusNode: focusNode,
+        autofocus: autofocus,
+        enabled: enabled ?? true,
+        readOnly: readOnly,
         obscureText: obscureText,
         validator: validator,
         onChanged: callback,
+        onFieldSubmitted: onFieldSubmitted,
+        keyboardType: keyboardType,
+        textInputAction: textInputAction,
+        autofillHints: autofillHints,
+        autocorrect: autocorrect,
+        enableSuggestions: enableSuggestions,
         placeholder: hint ?? hintText,
         padding: EdgeInsets.all(padding),
         style: TextStyle(color: WabTheme.of(context).textColor),
@@ -76,18 +124,51 @@ class WabTextFormField extends WabWidget {
       );
 
   @override
-  Widget createMaterialWidget(BuildContext context) => TextFormField(
-        obscureText: obscureText,
-        validator: validator,
-        onChanged: callback,
-        style: TextStyle(color: WabTheme.of(context).textColor),
-        decoration: wabInputDecoration(
-          context,
-          hintText: hint ?? hintText,
-          kind: WabRuleKind.thin,
-        ).copyWith(
-          contentPadding:
-              EdgeInsets.symmetric(horizontal: padding, vertical: 12),
+  Widget createMaterialWidget(BuildContext context) {
+    final wab = WabTheme.of(context);
+    return TextFormField(
+      controller: controller,
+      focusNode: focusNode,
+      autofocus: autofocus,
+      enabled: enabled,
+      readOnly: readOnly,
+      obscureText: obscureText,
+      validator: validator,
+      onChanged: callback,
+      onFieldSubmitted: onFieldSubmitted,
+      keyboardType: keyboardType,
+      textInputAction: textInputAction,
+      autofillHints: autofillHints,
+      autocorrect: autocorrect,
+      enableSuggestions: enableSuggestions,
+      style: TextStyle(color: wab.textColor),
+      decoration: wabInputDecoration(
+        context,
+        hintText: hint ?? hintText,
+        kind: WabRuleKind.thin,
+      ).copyWith(
+        labelText: labelText,
+        labelStyle: TextStyle(color: wab.mutedColor),
+        floatingLabelStyle: TextStyle(color: wab.textColor),
+        errorText: errorText,
+        errorStyle: TextStyle(
+          color: wab.sealColor,
+          fontSize: WabType.label,
+          fontFamilyFallback: WabFonts.of(context).kaiFallback,
+        ),
+        errorBorder: _ruled(wab.sealColor),
+        focusedErrorBorder: _ruled(wab.sealColor),
+        suffixIcon: suffix,
+        contentPadding: EdgeInsets.symmetric(horizontal: padding, vertical: 12),
+      ),
+    );
+  }
+
+  static OutlineInputBorder _ruled(Color color) => OutlineInputBorder(
+        borderRadius: BorderRadius.zero,
+        borderSide: BorderSide(
+          color: color,
+          width: WabRuleFrame.ruleWidth(WabRuleKind.thin),
         ),
       );
 }

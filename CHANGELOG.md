@@ -52,6 +52,16 @@
   focus, no key, and no button to assistive technology. It takes a
   `focusNode` and `autofocus`.
 
+### Added
+
+- `WabTextFormField` passes through what a sign-in form needs: `controller`,
+  `focusNode`, `autofocus`, `enabled`, `readOnly`, `autofillHints` (inside an
+  `AutofillGroup`, for password managers), `keyboardType`,
+  `textInputAction`, `onFieldSubmitted`, `autocorrect` and
+  `enableSuggestions`. On the Material form it also takes `labelText`, which
+  names the field to a screen reader, `errorText`, drawn under it in the
+  theme's seal red with the rule turned red, and a `suffix` inside the field.
+
 ## 0.3.1
 
 ### Fixed

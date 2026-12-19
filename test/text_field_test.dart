@@ -1,0 +1,86 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:wabisabi/wabisabi.dart';
+
+Widget _app(Widget child) => MaterialApp(
+      theme: WabTheme.materialTheme(),
+      home: Scaffold(body: AutofillGroup(child: child)),
+    );
+
+void main() {
+  testWidgets('autofill hints, keyboard and action reach the editable text',
+      (tester) async {
+    await tester.pumpWidget(_app(const WabTextFormField(
+      autofillHints: [AutofillHints.username],
+      keyboardType: TextInputType.emailAddress,
+      textInputAction: TextInputAction.next,
+      autocorrect: false,
+      enableSuggestions: false,
+    )));
+    final editable = tester.widget<EditableText>(find.byType(EditableText));
+    expect(editable.autofillHints, [AutofillHints.username]);
+    expect(editable.keyboardType, TextInputType.emailAddress);
+    expect(editable.textInputAction, TextInputAction.next);
+    expect(editable.autocorrect, isFalse);
+    expect(editable.enableSuggestions, isFalse);
+  });
+
+  testWidgets('the controller holds the text, Enter submits it',
+      (tester) async {
+    final controller = TextEditingController(text: 'wangfang@acme.com');
+    addTearDown(controller.dispose);
+    String? submitted;
+    await tester.pumpWidget(_app(WabTextFormField(
+      controller: controller,
+      textInputAction: TextInputAction.done,
+      onFieldSubmitted: (v) => submitted = v,
+    )));
+    expect(find.text('wangfang@acme.com'), findsOneWidget);
+    await tester.showKeyboard(find.byType(EditableText));
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    expect(submitted, 'wangfang@acme.com');
+  });
+
+  testWidgets('the focus node is the one given', (tester) async {
+    final node = FocusNode();
+    addTearDown(node.dispose);
+    await tester.pumpWidget(_app(WabTextFormField(focusNode: node)));
+    node.requestFocus();
+    await tester.pump();
+    expect(
+      tester.widget<EditableText>(find.byType(EditableText)).focusNode,
+      same(node),
+    );
+    expect(node.hasFocus, isTrue);
+  });
+
+  testWidgets('label and error are drawn, in seal red, and read out',
+      (tester) async {
+    final handle = tester.ensureSemantics();
+    await tester.pumpWidget(_app(const WabTextFormField(
+      labelText: '賬號',
+      errorText: '賬號或密碼不對',
+    )));
+    final error = tester.widget<Text>(find.text('賬號或密碼不對'));
+    final context = tester.element(find.byType(WabTextFormField));
+    expect(error.style?.color, WabTheme.of(context).sealColor);
+
+    final node = tester.getSemantics(find.byType(EditableText));
+    expect(node.label, contains('賬號'));
+    expect(
+      tester.semantics.find(find.text('賬號或密碼不對')).label,
+      '賬號或密碼不對',
+    );
+    handle.dispose();
+  });
+
+  testWidgets('a suffix sits inside the field', (tester) async {
+    await tester.pumpWidget(_app(const WabTextFormField(
+      obscureText: true,
+      suffix: Text('顯示'),
+    )));
+    final field = tester.getRect(find.byType(TextField));
+    final suffix = tester.getRect(find.text('顯示'));
+    expect(field.contains(suffix.center), isTrue);
+  });
+}
