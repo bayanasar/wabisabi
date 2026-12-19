@@ -114,7 +114,7 @@ matters is enforced by scripts in `tool/`, not by prose.
   whole with its stem brought onto the column's centre. The column's
   proportions are CLReq's and MLReq's, as ratios of the cell: the gap half a
   cell, Latin at 14/18 and bichig at 15/18, a word space half a cell, the
-  stem shift 0.19 em. `flutter test` in the package: 15 tests on the kit's
+  stem shift 0.19 em. `flutter test` in the package: 24 tests on the kit's
   own faces and the bundled Noto Sans Mongolian, loaded from disk because the
   harness draws a blank face otherwise. The joining test renders the same run
   twice, once with `init`/`medi`/`fina` off, and requires the two to differ —
@@ -122,7 +122,15 @@ matters is enforced by scripts in `tool/`, not by prose.
   test exists to catch. Also checked: every kind's placement, that the text
   of every box in order is the source (no U+FE10–U+FE4F substituted), that a
   bichig run is never cut across a column, that a column neither opens on a
-  pause mark nor closes on an opening bracket (CLReq 6.1.1), that the
+  pause mark nor closes on an opening bracket (CLReq 6.1.1), that every mark
+  the page's own `may_not_start_a_line` and `joins` tables name is held off a
+  column's head — the lone `？`, the half-width marks, the double primes, the
+  connectors — along with the three the page leaves to the browser and chaji
+  has no browser for: the half-width stop and comma, and a dash or an
+  ellipsis, two slots each, which goes over whole; that nothing joins across
+  a space; that a turned mark narrower than its cell is centred in it, that the
+  slots are measured once and released when the text or the theme changes,
+  that the
   progression places the columns both ways, and that text vertext calls
   horizontal is drawn horizontally. `tool/check_house_rules.dart` now reads
   packages/ too: 66 files, and a planted `Colors.black` and literal font size
