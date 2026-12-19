@@ -1,3 +1,5 @@
+import 'dart:ui' show SemanticsValidationResult;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/services.dart';
@@ -133,7 +135,9 @@ class WabTextFormField extends WabWidget {
   @override
   Widget createMaterialWidget(BuildContext context) {
     final wab = WabTheme.of(context);
-    return TextFormField(
+    // Material shows [errorText] and reads it out, but does not mark the field
+    // itself invalid; on the web that is aria-invalid on the input.
+    final field = TextFormField(
       controller: controller,
       focusNode: focusNode,
       autofocus: autofocus,
@@ -170,6 +174,12 @@ class WabTextFormField extends WabWidget {
         suffixIcon: suffix,
         contentPadding: EdgeInsets.symmetric(horizontal: padding, vertical: 12),
       ),
+    );
+    return Semantics(
+      validationResult: errorText == null
+          ? SemanticsValidationResult.none
+          : SemanticsValidationResult.invalid,
+      child: field,
     );
   }
 

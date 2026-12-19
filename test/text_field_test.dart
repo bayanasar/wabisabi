@@ -1,3 +1,5 @@
+import 'dart:ui' show SemanticsValidationResult;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wabisabi/wabisabi.dart';
@@ -113,5 +115,21 @@ void main() {
     )));
     expect(tester.getSize(find.text(error)).height,
         greaterThan(2 * WabType.label));
+  }, skip: wabIsIos());
+
+  testWidgets('a field with an error is marked invalid to a screen reader',
+      (tester) async {
+    final handle = tester.ensureSemantics();
+    SemanticsValidationResult result() => tester
+        .getSemantics(find.byType(EditableText))
+        .getSemanticsData()
+        .validationResult;
+    await tester.pumpWidget(_app(const WabTextFormField(labelText: '密碼')));
+    expect(result(), isNot(SemanticsValidationResult.invalid));
+    await tester.pumpWidget(
+      _app(const WabTextFormField(labelText: '密碼', errorText: '不對')),
+    );
+    expect(result(), SemanticsValidationResult.invalid);
+    handle.dispose();
   }, skip: wabIsIos());
 }
