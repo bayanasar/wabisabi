@@ -230,7 +230,7 @@ void main() {
     expect(field.contains(close.centerRight - const Offset(1, 0)), isTrue);
   });
 
-  group('as reviewed (Neon)', () {
+  group('as reviewed', () {
     const people = [
       WabTokenSuggestion(label: '陈静', value: 'chenjing@x.com'),
       WabTokenSuggestion(label: '刘洋', value: 'liuyang@x.com'),
@@ -426,6 +426,130 @@ void main() {
       await tester.enterText(_input, '');
       await tester.pump();
       expect(outer().isEmpty, isTrue);
+    });
+  });
+
+  group('as reviewed again', () {
+    const people = [
+      WabTokenSuggestion(label: '陈静', value: 'chenjing@x.com'),
+      WabTokenSuggestion(label: '刘洋', value: 'liuyang@x.com'),
+    ];
+
+    testWidgets('a pasted list, one entry a line, makes a token each', (
+      tester,
+    ) async {
+      await tester.pumpWidget(const _Host());
+      await tester.enterText(_input, 'a@x.com\nb@x.com\nc@x');
+      await tester.pump();
+      expect(_host(tester).entries, ['a@x.com', 'b@x.com']);
+      expect(tester.widget<EditableText>(_input).controller.text, 'c@x');
+    });
+
+    testWidgets('Enter adds what is typed, and makes no line', (
+      tester,
+    ) async {
+      await tester.pumpWidget(const _Host());
+      await tester.tap(_input);
+      await tester.enterText(_input, 'a@x.com');
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pump();
+      expect(_host(tester).entries, ['a@x.com']);
+      expect(tester.widget<EditableText>(_input).controller.text, isEmpty);
+      expect(tester.binding.focusManager.primaryFocus,
+          tester.widget<EditableText>(_input).focusNode);
+    });
+
+    testWidgets('Enter after choosing a suggestion chooses nothing more', (
+      tester,
+    ) async {
+      await tester.pumpWidget(const _Host(suggestions: people));
+      await tester.tap(_input);
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pump();
+      expect(_host(tester).entries, ['chenjing@x.com']);
+    });
+
+    testWidgets('a highlight is gone once the field is left', (tester) async {
+      await tester.pumpWidget(const _Host(suggestions: people));
+      await tester.tap(_input);
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('next')));
+      await tester.pump();
+      await tester.tap(_input);
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pump();
+      expect(_host(tester).entries, isEmpty);
+    });
+
+    testWidgets('a choice shows at once, though the caller does not build', (
+      tester,
+    ) async {
+      final added = <String>[];
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: WabTheme.materialTheme(),
+          home: Scaffold(
+            body: WabTokenField(
+              tokens: const [],
+              suggestions: people,
+              removeLabel: (l) => l,
+              onAdd: added.add,
+              onRemove: (_) {},
+            ),
+          ),
+        ),
+      );
+      await tester.tap(_input);
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pump();
+      bool lit() => tester
+          .widgetList<WabListRow>(find.byType(WabListRow))
+          .any((r) => r.selected);
+      expect(lit(), isTrue);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pump();
+      expect(added, ['chenjing@x.com']);
+      expect(lit(), isFalse);
+    });
+
+    testWidgets('what an input method leaves, composing ended, is split', (
+      tester,
+    ) async {
+      await tester.pumpWidget(const _Host());
+      await tester.showKeyboard(_input);
+      tester.testTextInput.updateEditingValue(
+        const TextEditingValue(
+          text: 'a@x.com,b',
+          selection: TextSelection.collapsed(offset: 9),
+          composing: TextRange(start: 0, end: 9),
+        ),
+      );
+      await tester.pump();
+      expect(_host(tester).entries, isEmpty, reason: 'still composing');
+      tester.testTextInput.updateEditingValue(
+        const TextEditingValue(
+          text: 'a@x.com,b',
+          selection: TextSelection.collapsed(offset: 9),
+        ),
+      );
+      await tester.pump();
+      expect(_host(tester).entries, ['a@x.com']);
+      expect(tester.widget<EditableText>(_input).controller.text, 'b');
+    });
+
+    testWidgets('the field\'s name is said once', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await tester.pumpWidget(const _Host());
+      expect(find.bySemanticsLabel('To'), findsOneWidget);
+      semantics.dispose();
     });
   });
 }

@@ -127,6 +127,21 @@ class _WabTokenFieldState extends State<WabTokenField> {
   void initState() {
     super.initState();
     _focus.addListener(_onFocus);
+    _text.addListener(_onValue);
+  }
+
+  bool _composing = false;
+
+  /// An input method that ends composing without changing the text says
+  /// nothing to onChanged: what it left is split here.
+  void _onValue() {
+    final c = _text.value.composing;
+    final now = c.isValid && !c.isCollapsed;
+    final ended = _composing && !now;
+    _composing = now;
+    if (ended && _text.text.runes.any(WabTokenField._separates)) {
+      _changed(_text.text);
+    }
   }
 
   @override
@@ -162,6 +177,7 @@ class _WabTokenFieldState extends State<WabTokenField> {
   @override
   void dispose() {
     _focus.removeListener(_onFocus);
+    _text.removeListener(_onValue);
     _ownFocus?.dispose();
     _text.dispose();
     super.dispose();
@@ -213,12 +229,15 @@ class _WabTokenFieldState extends State<WabTokenField> {
   }
 
   void _changed(String text) {
+    // Already split, by _onValue as composing ended.
+    if (text != _text.text) return;
     // Changed text offers something else: nothing is highlighted in it.
     _highlight = null;
     final composing = _text.value.composing;
     final unfinished = composing.isValid && !composing.isCollapsed;
     // Code points, not grapheme clusters: \r\n is one cluster, and two
-    // separators.
+    // separators. The field has no line limit, so a line break typed or
+    // pasted reaches here: a single-line field drops it before onChanged.
     if (!unfinished && text.runes.any(WabTokenField._separates)) {
       // Everything up to the last separator is entries; after it, the
       // start of the next one.
@@ -246,9 +265,20 @@ class _WabTokenFieldState extends State<WabTokenField> {
 
   void _choose(WabTokenSuggestion s) {
     widget.onAdd(s.value);
-    _highlight = null;
     _text.clear();
     widget.onChanged?.call('');
+    // Shown so whether or not the caller rebuilds: the highlight gone, the
+    // hint back.
+    setState(() => _highlight = null);
+    _focus.requestFocus();
+  }
+
+  static bool _isEnter(LogicalKeyboardKey key) =>
+      key == LogicalKeyboardKey.enter || key == LogicalKeyboardKey.numpadEnter;
+
+  void _submit(String text) {
+    _commit(text);
+    setState(() {});
     _focus.requestFocus();
   }
 
@@ -261,6 +291,12 @@ class _WabTokenFieldState extends State<WabTokenField> {
         _text.text.isEmpty &&
         widget.tokens.isNotEmpty) {
       widget.onRemove(widget.tokens.length - 1);
+      return KeyEventResult.handled;
+    }
+    // Enter adds what is typed, as a separator would, and is no line
+    // break: unless a suggestion is highlighted, chosen below.
+    if (_isEnter(key) && (_highlight == null || !_offering)) {
+      _submit(_text.text);
       return KeyEventResult.handled;
     }
     if (!_offering) return KeyEventResult.ignored;
@@ -281,10 +317,7 @@ class _WabTokenFieldState extends State<WabTokenField> {
       return KeyEventResult.handled;
     }
     final h = _highlight;
-    if ((key == LogicalKeyboardKey.enter ||
-            key == LogicalKeyboardKey.numpadEnter) &&
-        h != null &&
-        h < n) {
+    if (_isEnter(key) && h != null && h < n) {
       _choose(widget.suggestions[h]);
       return KeyEventResult.handled;
     }
@@ -303,7 +336,11 @@ class _WabTokenFieldState extends State<WabTokenField> {
         hintText: widget.tokens.isEmpty ? widget.hintText : null,
         kind: WabRuleKind.thin,
       ).copyWith(
-        labelText: widget.labelText,
+        // Said once, with the text field (below), not again here.
+        label: switch (widget.labelText) {
+          final l? => ExcludeSemantics(child: Text(l)),
+          null => null,
+        },
         labelStyle: TextStyle(color: wab.mutedColor),
         floatingLabelStyle: TextStyle(color: wab.textColor),
         contentPadding: const EdgeInsets.symmetric(
@@ -338,10 +375,11 @@ class _WabTokenFieldState extends State<WabTokenField> {
                       focusNode: _focus,
                       autofocus: widget.autofocus,
                       onChanged: _changed,
-                      onSubmitted: (text) {
-                        _commit(text);
-                        _focus.requestFocus();
-                      },
+                      onSubmitted: _submit,
+                      // No line limit: a single-line field would drop the
+                      // line breaks of a pasted list before _changed
+                      // splits on them. Enter adds (_onKey).
+                      maxLines: null,
                       textInputAction: TextInputAction.next,
                       keyboardType: TextInputType.emailAddress,
                       autocorrect: false,
