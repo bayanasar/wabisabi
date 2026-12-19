@@ -546,9 +546,13 @@ class _WabTextLinkState extends State<WabTextLink> {
     // The caller's style sets size and face, the kai fallback only where it
     // names none; colour and underline are the link's, laid over it, as a
     // theme style carries both.
-    final face = TextStyle(
-      fontFamilyFallback: WabFonts.of(context).kaiFallback,
-    ).merge(widget.style);
+    final caller = widget.style;
+    final kai = WabFonts.of(context).kaiFallback;
+    final face = caller == null
+        ? TextStyle(fontFamilyFallback: kai)
+        : caller.fontFamilyFallback == null
+            ? caller.copyWith(fontFamilyFallback: kai)
+            : caller;
     Widget text = Text(
       widget.label,
       style: face.copyWith(

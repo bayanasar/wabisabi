@@ -132,6 +132,12 @@ void main() {
           .fontFamilyFallback,
       mono,
     );
+    // A style that does not inherit is not merged: kai is still its default.
+    expect(
+      (await styled(const TextStyle(inherit: false, fontSize: 20)))
+          .fontFamilyFallback,
+      WabFonts.of(tester.element(find.byType(WabTextLink))).kaiFallback,
+    );
     final plain = await styled(null);
     expect(
       plain.fontFamilyFallback,
