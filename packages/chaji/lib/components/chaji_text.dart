@@ -30,7 +30,7 @@ import 'chaji_slot.dart';
 ///   [Horizontal] — the text's Latin outweighs its vertical script — this
 ///   draws ordinary horizontal text, because that is what vertext said the
 ///   text is.
-class ChajiText extends StatelessWidget {
+class ChajiText extends StatefulWidget {
   const ChajiText(
     this.text, {
     this.code = false,
@@ -53,8 +53,14 @@ class ChajiText extends StatelessWidget {
   /// the columns.
   final Progression progression;
 
-  /// Colour and nothing else is taken from here; a column's sizes come from
-  /// [ChajiTheme], because a column's proportions are the theme's.
+  /// Colour and nothing else is taken from here when the text is set in
+  /// columns: a column's sizes come from [ChajiTheme], because a column's
+  /// proportions are the theme's.
+  ///
+  /// A run vertext reports as [Horizontal] is not a column, and the whole
+  /// style goes to the [Text] that draws it: there are no column proportions
+  /// there for a size to break, and dropping the caller's would leave the one
+  /// paragraph in a passage unstyled.
   final TextStyle? style;
 
   /// Let the reader scroll along the progression when the columns outrun the
@@ -151,33 +157,83 @@ class ChajiText extends StatelessWidget {
   }
 
   @override
+  State<ChajiText> createState() => _ChajiTextState();
+}
+
+/// What the slots were measured against. A window being dragged rebuilds the
+/// [LayoutBuilder] on every frame, and measuring every slot again each time
+/// would build a paragraph per slot per frame and drop the last lot on the
+/// floor. The length a column is cut to is not in here: it decides where the
+/// columns break, not how wide a slot is.
+typedef _Measured = ({
+  String text,
+  bool code,
+  Progression progression,
+  ChajiTheme theme,
+  WabFonts fonts,
+  Color color,
+  double scale,
+});
+
+class _ChajiTextState extends State<ChajiText> {
+  _Measured? _measured;
+  Vertical? _vertical;
+  List<List<ChajiSlotBox>> _boxes = const <List<ChajiSlotBox>>[];
+
+  @override
+  void dispose() {
+    _release();
+    super.dispose();
+  }
+
+  void _release() {
+    for (final column in _boxes) {
+      for (final box in column) {
+        box.dispose();
+      }
+    }
+    _boxes = const <List<ChajiSlotBox>>[];
+    _vertical = null;
+    _measured = null;
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final result = layout(text, code: code, progression: progression);
+    final text = widget.text;
+    final code = widget.code;
+    final result = layout(text, code: code, progression: widget.progression);
     if (result is Horizontal) {
-      final builder = horizontalBuilder;
+      _release();
+      final builder = widget.horizontalBuilder;
       if (builder != null) return builder(context, text);
-      return Text(text, style: style);
+      return Text(text, style: widget.style);
     }
     final vertical = result as Vertical;
 
     final theme = ChajiTheme.of(context);
     final fonts = WabFonts.of(context);
     final color =
-        style?.color ??
+        widget.style?.color ??
         DefaultTextStyle.of(context).style.color ??
         WabTheme.of(context).textColor;
     final scale =
         MediaQuery.textScalerOf(context).scale(theme.cell) / theme.cell;
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final length = constraints.hasBoundedHeight
-            ? constraints.maxHeight
-            : theme.columnLength * scale;
-
-        final columns = <Widget>[];
-        for (final slots in vertical.columns) {
-          final boxes = [
+    final asked = (
+      text: text,
+      code: code,
+      progression: vertical.progression,
+      theme: theme,
+      fonts: fonts,
+      color: color,
+      scale: scale,
+    );
+    if (_measured != asked) {
+      _release();
+      _vertical = vertical;
+      _boxes = [
+        for (final slots in vertical.columns)
+          [
             for (final slot in slots)
               ChajiSlotBox.measure(
                 slot,
@@ -187,8 +243,21 @@ class ChajiText extends StatelessWidget {
                 textScale: scale,
                 code: code,
               ),
-          ];
-          for (final run in _pack(boxes, length)) {
+          ],
+      ];
+      _measured = asked;
+    }
+    final measured = _vertical!;
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final length = constraints.hasBoundedHeight
+            ? constraints.maxHeight
+            : theme.columnLength * scale;
+
+        final columns = <Widget>[];
+        for (final boxes in _boxes) {
+          for (final run in ChajiText._pack(boxes, length)) {
             columns.add(
               ChajiColumn(
                 boxes: run,
@@ -200,7 +269,7 @@ class ChajiText extends StatelessWidget {
           }
         }
 
-        final advance = vertical.progression == Progression.rightToLeft
+        final advance = measured.progression == Progression.rightToLeft
             ? TextDirection.rtl
             : TextDirection.ltr;
         // The columns are painted, so nothing in them reaches a screen
@@ -216,7 +285,7 @@ class ChajiText extends StatelessWidget {
             ),
           ),
         );
-        if (!scrollable) return strip;
+        if (!widget.scrollable) return strip;
         return SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           // A horizontal viewport already starts at the side the ambient

@@ -157,6 +157,74 @@ void main() {
     expect(bichig.first, lessThan(bichig.last));
   });
 
+  testWidgets('the slots are measured once, and let go when they change', (
+    tester,
+  ) async {
+    // A window being dragged rebuilds the layout on every frame. Measuring
+    // every slot again each time would build a paragraph per slot per frame
+    // and drop the last lot on the floor, which is what the engine's leak
+    // tracking complains about.
+    List<ChajiSlotBox> drawn() => tester
+        .widgetList<ChajiColumn>(find.byType(ChajiColumn))
+        .expand((c) => c.boxes)
+        .toList();
+
+    await tester.pumpWidget(
+      framed(const ChajiText('山川异域风月同天'), size: const Size(400, 200)),
+    );
+    final first = drawn();
+    expect(first, isNotEmpty);
+
+    // A different height cuts the columns somewhere else; the slots in them
+    // are the same measurements.
+    await tester.pumpWidget(
+      framed(const ChajiText('山川异域风月同天'), size: const Size(400, 120)),
+    );
+    expect(identical(drawn().first, first.first), isTrue);
+
+    // New text is measured again, and what the old text left is released.
+    await tester.pumpWidget(
+      framed(const ChajiText('天地玄黃'), size: const Size(400, 120)),
+    );
+    expect(identical(drawn().first, first.first), isFalse);
+    expect(first.first.painter!.debugDisposed, isTrue);
+  });
+
+  testWidgets('a turned mark narrower than its cell is centred in it', (
+    tester,
+  ) async {
+    // A turned slot runs down the column by the painter's width, not its
+    // height. A fullwidth bracket fills its cell and nothing shows; a
+    // half-width one is narrower, and drawn from the cell's head it would
+    // hang from the top with the gap below.
+    final boxes = boxesOf(tester, '甲(乙');
+    final bracket = boxes[1];
+    expect(bracket.slot.text, '(');
+    expect(bracket.placement, ChajiPlacement.turned);
+    expect(
+      bracket.painter!.width,
+      lessThan(bracket.extent),
+      reason: 'the case this is about needs a mark narrower than its cell',
+    );
+
+    const offset = 40.0;
+    final canvas = _Translations();
+    bracket.paint(canvas, const ChajiTheme().columnPitch, offset);
+    expect(
+      canvas.last.dy,
+      closeTo(offset + (bracket.extent - bracket.painter!.width) / 2, 0.01),
+    );
+
+    // And a fullwidth one, whose width is its cell, does not move at all.
+    final full = boxesOf(tester, '甲（乙')[1];
+    final there = _Translations();
+    full.paint(there, const ChajiTheme().columnPitch, offset);
+    expect(there.last.dy, closeTo(offset, 0.5));
+    for (final box in boxes) {
+      box.dispose();
+    }
+  });
+
   testWidgets(
     'the marks the page holds off a line head are held off a column head',
     (tester) async {
@@ -537,4 +605,20 @@ void main() {
     expect(runs.length, 1, reason: 'the run was cut in two');
     expect(runs.single.slot.text, 'ᠮᠣᠩᠭᠣᠯ');
   });
+}
+
+/// A canvas that remembers where it was asked to draw. The turned slot's
+/// placement along the column is a translation, and a recorded one is
+/// cheaper to read than a raster.
+class _Translations implements Canvas {
+  final List<Offset> translations = <Offset>[];
+
+  Offset get last => translations.last;
+
+  @override
+  void translate(double dx, double dy) => translations.add(Offset(dx, dy));
+
+  // Everything else a painter asks of a canvas is accepted and dropped.
+  @override
+  dynamic noSuchMethod(Invocation invocation) => null;
 }

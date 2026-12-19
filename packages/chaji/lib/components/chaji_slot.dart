@@ -66,6 +66,12 @@ class ChajiSlotBox {
   /// with the Han above it.
   final double crossShift;
 
+  /// Releases the measurement. A [TextPainter] holds a paragraph built in the
+  /// engine, and Flutter asks whoever holds one to let it go rather than wait
+  /// for a finalizer; the box is the holder. A box is not used again after
+  /// this.
+  void dispose() => painter?.dispose();
+
   /// Measures [slot] for a column of [theme], in the faces of [fonts].
   factory ChajiSlotBox.measure(
     Slot slot, {
@@ -327,9 +333,17 @@ class ChajiSlotBox {
         );
       case ChajiPlacement.turned:
         // A quarter clockwise: what was the run's advance runs down the
-        // column, and what was its top faces the column's right.
+        // column, and what was its top faces the column's right. Centred
+        // along the column like an upright slot, because what runs down the
+        // column is now the painter's width: a fullwidth bracket fills its
+        // cell and shows nothing, but `(` or `:` or an arrow is narrower than
+        // a cell and would otherwise sit against its head. A bichig run,
+        // whose extent is its own width, is centred in nothing and unmoved.
         canvas.save();
-        canvas.translate(centre + painter.height / 2, offset);
+        canvas.translate(
+          centre + painter.height / 2,
+          offset + (extent - painter.width) / 2,
+        );
         canvas.rotate(math.pi / 2);
         painter.paint(canvas, Offset.zero);
         canvas.restore();
