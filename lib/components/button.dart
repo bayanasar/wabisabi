@@ -526,8 +526,9 @@ class WabTextLink extends StatefulWidget {
   final VoidCallback? onPressed;
 
   /// Size and face. Colour and underline stay the link's. With no fallback
-  /// of its own it falls back on kai, unless it names a package: a package
-  /// would be put before the kit's fallbacks, so such a style names its own.
+  /// of its own it falls back on kai, unless it was made with `package:`:
+  /// that package would be put before every fallback, so such a style has
+  /// none but those it names.
   final TextStyle? style;
   final FocusNode? focusNode;
   final bool autofocus;
@@ -535,6 +536,15 @@ class WabTextLink extends StatefulWidget {
   @override
   State<WabTextLink> createState() => _WabTextLinkState();
 }
+
+/// Whether [style] was made with `package:`, which prefixes its fallbacks.
+/// A family that only starts with `packages/` is not: it is used as named.
+bool _packaged(TextStyle style) =>
+    style
+        .copyWith(fontFamilyFallback: const ['_'])
+        .fontFamilyFallback!
+        .single !=
+    '_';
 
 class _WabTextLinkState extends State<WabTextLink> {
   bool _hot = false;
@@ -550,14 +560,15 @@ class _WabTextLinkState extends State<WabTextLink> {
     // theme style carries both.
     final caller = widget.style;
     final kai = WabFonts.of(context).kaiFallback;
-    // A style that names a package puts it before every fallback too, so
-    // the kit's chain cannot go under it: such a style names its own.
-    final packaged = caller?.fontFamily?.startsWith('packages/') ?? false;
-    final face = caller == null
-        ? TextStyle(fontFamilyFallback: kai)
-        : caller.fontFamilyFallback == null && !packaged
-            ? caller.copyWith(fontFamilyFallback: kai)
-            : caller;
+    final face = switch (caller) {
+      null => TextStyle(fontFamilyFallback: kai),
+      TextStyle(fontFamilyFallback: _?) => caller,
+      // A style made with package: puts its package before every fallback,
+      // the kit's and those it inherits alike, and the chain breaks. Such a
+      // style without fallbacks of its own gets none, not a broken chain.
+      _ when _packaged(caller) => caller.copyWith(fontFamilyFallback: const []),
+      _ => caller.copyWith(fontFamilyFallback: kai),
+    };
     Widget text = Text(
       widget.label,
       style: face.copyWith(

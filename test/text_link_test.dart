@@ -138,19 +138,41 @@ void main() {
           .fontFamilyFallback,
       WabFonts.of(tester.element(find.byType(WabTextLink))).kaiFallback,
     );
-    // A packaged style's fallbacks would all be prefixed with its package;
-    // the kit adds none rather than a broken chain.
-    final packaged = await styled(
-      const TextStyle(fontFamily: 'Brand', package: 'brand_kit'),
-    );
-    expect(
-      packaged.fontFamilyFallback ?? const <String>[],
-      isNot(contains(startsWith('packages/brand_kit/packages/'))),
-    );
     final plain = await styled(null);
     expect(
       plain.fontFamilyFallback,
       WabFonts.of(tester.element(find.byType(WabTextLink))).kaiFallback,
     );
+  });
+
+  testWidgets('a packaged style keeps no broken chain, as drawn in a page',
+      (tester) async {
+    // What is drawn: the theme's text style merged in, as on any page.
+    Future<List<String>?> drawn(TextStyle style) async {
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(MaterialApp(
+        theme: WabTheme.materialTheme(),
+        home: Scaffold(
+          body: WabTextLink(label: '換一個', style: style, onPressed: () {}),
+        ),
+      ));
+      final text = tester.widget<RichText>(find.descendant(
+        of: find.byType(WabTextLink),
+        matching: find.byType(RichText),
+      ));
+      return text.text.style!.fontFamilyFallback;
+    }
+
+    final packaged = await drawn(
+      const TextStyle(fontFamily: 'Brand', package: 'brand_kit'),
+    );
+    expect(
+      packaged ?? const <String>[],
+      isNot(contains(startsWith('packages/brand_kit/'))),
+    );
+    // The kit's own families are named whole, not made with package:.
+    final kai =
+        WabFonts.of(tester.element(find.byType(WabTextLink))).kaiFallback;
+    expect(await drawn(const TextStyle(fontFamily: kWabMonoFamily)), kai);
   });
 }
