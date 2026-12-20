@@ -164,30 +164,62 @@ void main() {
     // every slot again each time would build a paragraph per slot per frame
     // and drop the last lot on the floor, which is what the engine's leak
     // tracking complains about.
+    //
+    // Every step below keeps the tree the same shape and changes one thing
+    // in it. A step that added or removed a widget would unmount the state
+    // and release the measurements that way, and prove nothing about the
+    // step itself.
     List<ChajiSlotBox> drawn() => tester
         .widgetList<ChajiColumn>(find.byType(ChajiColumn))
         .expand((c) => c.boxes)
         .toList();
-
-    await tester.pumpWidget(
-      framed(const ChajiText('山川异域风月同天'), size: const Size(400, 200)),
+    Future<void> show(
+      String text, {
+      double height = 120,
+      ChajiTheme theme = const ChajiTheme(),
+    }) => tester.pumpWidget(
+      framed(
+        ChajiThemeScope(theme: theme, child: ChajiText(text)),
+        size: Size(400, height),
+      ),
     );
+
+    await show('山川异域风月同天', height: 200);
     final first = drawn();
     expect(first, isNotEmpty);
 
     // A different height cuts the columns somewhere else; the slots in them
     // are the same measurements.
-    await tester.pumpWidget(
-      framed(const ChajiText('山川异域风月同天'), size: const Size(400, 120)),
-    );
+    await show('山川异域风月同天');
     expect(identical(drawn().first, first.first), isTrue);
 
     // New text is measured again, and what the old text left is released.
-    await tester.pumpWidget(
-      framed(const ChajiText('天地玄黃'), size: const Size(400, 120)),
-    );
+    await show('天地玄黃');
     expect(identical(drawn().first, first.first), isFalse);
     expect(first.first.painter!.debugDisposed, isTrue);
+
+    // A new theme is a new measurement: the cell is what a slot is measured
+    // against. Through a scope and not through `ThemeData`, because Material
+    // animates a theme over 200 ms and one frame would still show the old
+    // cell.
+    final themed = drawn();
+    await show('天地玄黃', theme: const ChajiTheme(cell: 24));
+    expect(drawn().first.extent, closeTo(24, 0.01));
+    expect(identical(drawn().first, themed.first), isFalse);
+    expect(themed.first.painter!.debugDisposed, isTrue);
+
+    // Text vertext answers horizontally draws no columns, and lets what the
+    // columns were measured as go.
+    final standing = drawn();
+    await show('Flutter renders this one', theme: const ChajiTheme(cell: 24));
+    expect(find.byType(ChajiColumn), findsNothing);
+    expect(standing.first.painter!.debugDisposed, isTrue);
+
+    // And what is left standing goes when the widget does.
+    await show('天地玄黃');
+    final last = drawn();
+    await tester.pumpWidget(framed(const SizedBox.shrink()));
+    expect(last.first.painter!.debugDisposed, isTrue);
   });
 
   testWidgets('a turned mark narrower than its cell is centred in it', (
