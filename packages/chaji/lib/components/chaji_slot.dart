@@ -298,6 +298,11 @@ class ChajiSlotBox {
   /// length is never held whole.
   static bool _joins(List<ChajiSlotBox> boxes, int index) {
     if (_runs.contains(boxes[index].slot.kind)) return false;
+    // Nothing joins across a space. The page's `keep_together` declines to
+    // open a group at a space, so a connector after one is left to the
+    // browser; here it would carry the space itself onto the next column's
+    // head and open that column with a blank.
+    if (index > 0 && boxes[index - 1].slot.kind == SlotKind.space) return false;
     final text = boxes[index].slot.text;
     final afterOne = index > 0 && _isJoiner(boxes[index - 1]);
     if (text == '—') {
@@ -391,6 +396,11 @@ const Set<String> _mayNotStartALine = <String>{
   '〞', '〟', ')', ']', '}', '’', '”',
   '、', '，', '。', '．', '；', '：', '！', '？',
   ',', '.', ';', ':', '!', '?',
+  // The half-width stop and comma, which vertext classes as corner
+  // punctuation and the page's table leaves out: on the page the browser
+  // holds them off a line's head itself (UAX #14 class CL), as it does the
+  // dash below. Nothing does that for chaji.
+  '｡', '､',
   // The page's table holds `〙`, `〗` and `｠`, and `」` but not its
   // half-width form: these two are the same marks in another shape, and
   // leaving them out looks like a gap in that table rather than a decision.

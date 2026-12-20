@@ -261,6 +261,10 @@ void main() {
         ':',
         '〞',
         '〟',
+        // vertext classes these two as corner punctuation; the page's table
+        // leaves them to the browser, and chaji has no browser.
+        '｡',
+        '､',
       ]) {
         expect(await columnsOf('山川异域天$mark地', 5), <String>[
           '山川异域',
@@ -289,6 +293,20 @@ void main() {
           '天$mark地',
         ], reason: '$mark opened a column');
       }
+
+      // A lone `—` is a connector and holds; a pair of them is a dash, which
+      // may open a column, and the rule below keeps that pair whole.
+      expect(await columnsOf('山川异域天—地', 5), <String>['山川异域', '天—地']);
+
+      // Only the first of a run joins. Held whole, a run of any length could
+      // outrun a column, so the rest breaks where it falls.
+      expect(await columnsOf('山川异域天～～～地', 5), <String>['山川异域', '天～～～地']);
+      expect(await columnsOf('山川异域～～～～地', 5), <String>['山川异域～', '～～～地']);
+      expect(await columnsOf('山川异域天～·～·地', 5), <String>['山川异域', '天～·～·', '地']);
+
+      // Nothing joins across a space: the page opens no group at one, and
+      // carrying it would put a blank at the next column's head.
+      expect(await columnsOf('山川异域 / 地', 5), <String>['山川异域 ', '/ 地']);
 
       // An opening double prime may not close a column either, as
       // `may_not_end_a_line` has it: the mark goes over with what follows it
