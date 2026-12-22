@@ -125,10 +125,11 @@ matters is enforced by scripts in `tool/`, not by prose.
   pause mark nor closes on an opening bracket (CLReq 6.1.1), that every mark
   the page's own `may_not_start_a_line` and `joins` tables name is held off a
   column's head — the lone `？`, the half-width marks, the double primes, the
-  connectors — along with those the page leaves to the browser and chaji has
-  no browser for: the half-width stop and comma, the brackets `〚〛` and `｢｣`,
-  and a dash or an ellipsis, two slots each, which goes over whole; that
-  nothing joins across a space; that a column of prose never breaks before a
+  connectors, up to eight marks after one character — along with what the
+  page leaves to the browser and chaji has no browser for: a dash or an
+  ellipsis, two slots each, which goes over whole, and a connector right
+  after a dash; that no connector
+  joins across a space; that a column of prose never breaks before a
   space, which hangs past the column's end instead, nor between a mark and its
   character where a space stands between them, nor beside a no-break space,
   while in code a space stays a cell of indentation; that a turned mark
@@ -137,36 +138,45 @@ matters is enforced by scripts in `tool/`, not by prose.
   that the slots are measured once and released when the text or the theme
   changes, that the progression places the columns both ways, and that text
   vertext calls horizontal is drawn horizontally.
-  `tool/check_house_rules.dart` now reads packages/ too: 66 files, and a
+  `tool/check_house_rules.dart` now reads packages/ too: 67 files, and a
   planted `Colors.black` and literal font size in the package are caught.
 
   Looked at, not only measured: the example built for Linux desktop and run
   on this machine draws 千字文 in columns with the bichig line beside it, and
   the same example built for Android x86-64 and run on an emulator (API 36)
   draws the same page on a phone's shape, with the native library reporting
-  0.6.0-dev in the title bar. The Android build needed a local override of
-  the vertext pin: the pin a reader resolves is the public mirror's commit,
-  whose build hook does not yet build for Android (vertext #171), and the run
-  used that branch's hook instead. Both runs wrote their own first frame —
-  neither machine has a screenshot tool.
+  0.6.0-dev in the title bar. Both runs wrote their own first frame —
+  neither machine has a screenshot tool. The Android run was built with a
+  local override of the vertext pin, from before the pin had a build hook for
+  Android. The pin has one now: the example builds for Android arm64 and
+  x86-64 with no override, vertext's library in the APK for each, and that
+  build has not been run.
+
+  Compared with the page: 784 texts, 700 of them random mixes of Han and
+  marks, broken by chaji and by vertext's page in headless Chrome at the
+  pinned commit. 690 break alike. Each of the other 94 holds a run of more
+  than eight marks (49), a connector after a dash (29), an ellipsis (12), a
+  mark across a space (3) or a dash in code (1).
 
 ## Not sealed
 
-- chaji on anything but this machine, and on Android only against an
-  unreleased binding. CI analyzes the package, runs its tests and builds its
+- chaji on anything but this machine, and on Android only in an emulator, with
+  a binding older than the pin. CI analyzes the package, runs its tests and builds its
   example for Linux; the Android build of the example is not in CI at all —
   the NDK is ~2.2GB on top of the SDK, and what the native library needs is
   in vertext's own gate (vertext #171). Nobody has looked at it on a real
   phone, on the web, or in the dark theme.
-- chaji's pin on vertext is a commit on the public mirror, not a release, and
-  one from before the Dart binding's mobile targets. They are not on vertext's
-  main yet; when they are the pin moves to that commit, and to a tag when one
-  is cut. The slots will be the same: vertext's core and FFI have not changed
-  since the pin. The page's own rules have, and chaji keeps a copy of them:
-  its tables now name `〚〛`, `｢｣`, `｡`, `､` and `･`, the last of which chaji
-  does not hold, and a group takes up to eight marks after its box, a run of
-  connectors among them, where chaji takes four and only the first of a run.
-  Moving the pin means reading those again.
+- chaji's pin on vertext is a commit on the public mirror, not a release: the
+  one that brought the Dart binding's mobile targets. It moves to a tag when
+  vertext cuts one. chaji keeps a copy of the page's rules on line edges, so
+  moving the pin means reading `may_not_start_a_line`, `may_not_end_a_line`,
+  `connects` and `HELD_MARKS` again.
+- Where chaji and vertext's page still break differently, beside the space
+  (Decisions, 2026-12-22). A connector right after a dash, `甲——～乙`, holds to
+  the dash; the page leaves it to the browser, which lets some of them begin a
+  line. An ellipsis may open a column; the browser holds it to the character
+  before it. Past eight marks chaji lets a group of closing marks overrun and
+  breaks a run of connectors, where the browser does either by its own table.
 - A Mongolian comma, full stop or colon in a slot of its own, `ᠮᠣᠩᠭᠣᠯ ᠃` or
   `天᠃`, may still open a column, which MLReq 6.1.1 forbids. vertext's page
   lets it open a line too: the tables both read name no Mongolian mark. One
