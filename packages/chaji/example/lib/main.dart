@@ -21,6 +21,7 @@ final _page = GlobalKey();
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
+  WabFontLoader.load();
   runApp(const ChajiExample());
   if (_shot.isNotEmpty) _writeFirstFrame();
 }

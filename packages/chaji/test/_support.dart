@@ -23,9 +23,21 @@ Future<void> loadFaces() async {
   }
 
   // 正楷 draws the Han; 文楷 behind it draws what the cut leaves out and the
-  // Latin, which 正楷 has none of. Both under the names the kit asks for.
+  // Latin, which 正楷 has none of. Both under the names the kit asks for,
+  // and with every tier its chains name: a family the test engine does not
+  // know is not skipped but drawn in the harness's boxes.
   await load(kWabKaiFamily, '../../assets/fonts/WabZhengKai-Regular.ttf');
   await load(kWabHansKaiFamily, '../../assets/fonts/WabKai-Regular.ttf');
+  for (final tier in const [
+    'WabZhengKaiCommon',
+    'WabKaiCommon',
+    'WabKaiLatin',
+  ]) {
+    await load(
+      'packages/wabisabi/$tier',
+      '../../assets/fonts/$tier-Regular.ttf',
+    );
+  }
   await load(
     ChajiTheme.bundledBichigFamily,
     'assets/fonts/ChajiBichig-Regular.ttf',
