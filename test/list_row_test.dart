@@ -302,6 +302,32 @@ void main() {
     expect(tester.getSize(find.byKey(const Key('a'))).height, 100);
   });
 
+  testWidgets('a screen reader reads one pane to its end, then the next', (
+    tester,
+  ) async {
+    Widget rows(String pane) => Column(children: [
+          for (var i = 1; i <= 3; i++)
+            SizedBox(height: 40, child: Text('$pane$i')),
+        ]);
+    await tester.pumpWidget(_page(
+      SizedBox(
+        height: 200,
+        child: WabPanes(panes: [
+          WabPane(width: 100, child: rows('a')),
+          WabPane(child: rows('b')),
+        ]),
+      ),
+      width: 400,
+    ));
+    expect(
+      tester.semantics
+          .simulatedAccessibilityTraversal()
+          .map((node) => node.label)
+          .where((label) => label.isNotEmpty),
+      ['a1', 'a2', 'a3', 'b1', 'b2', 'b3'],
+    );
+  });
+
   testWidgets('a row with no trailing note can be sized by its content', (
     tester,
   ) async {

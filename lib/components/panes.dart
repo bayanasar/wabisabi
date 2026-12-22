@@ -39,10 +39,20 @@ class WabPane {
 
 /// Panels side by side, each the full height, divided by the page's fine
 /// rule: a folder list, a list, what is open.
+///
+/// A screen reader reads each panel to its end before the next. That order
+/// also stays as it is while the panels fill: on the web a text field whose
+/// place in it changes is moved in the page, and loses what is typed next.
 class WabPanes extends StatelessWidget {
   const WabPanes({super.key, required this.panes});
 
   final List<WabPane> panes;
+
+  static Widget _group(Widget child) => Semantics(
+        container: true,
+        explicitChildNodes: true,
+        child: child,
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -56,9 +66,9 @@ class WabPanes extends StatelessWidget {
         for (final (i, pane) in panes.indexed) ...[
           if (i > 0) rule,
           if (pane.width case final width?)
-            SizedBox(width: width, child: pane.child)
+            SizedBox(width: width, child: _group(pane.child))
           else
-            Expanded(flex: pane.flex, child: pane.child),
+            Expanded(flex: pane.flex, child: _group(pane.child)),
         ],
       ],
     );
