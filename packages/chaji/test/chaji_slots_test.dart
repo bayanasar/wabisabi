@@ -222,6 +222,52 @@ void main() {
     expect(last.first.painter!.debugDisposed, isTrue);
   });
 
+  testWidgets('a passage is laid out once, and again when it is asked anew', (
+    tester,
+  ) async {
+    // A slot vertext made is the same object for as long as its layout is
+    // kept, and a new one from every call: so whose slots are drawn says
+    // whether vertext was asked again.
+    Future<Slot> show(
+      String text, {
+      bool code = false,
+      Progression progression = Progression.rightToLeft,
+      double cell = 16,
+    }) async {
+      await tester.pumpWidget(
+        framed(
+          ChajiThemeScope(
+            theme: ChajiTheme(cell: cell),
+            child: ChajiText(text, code: code, progression: progression),
+          ),
+        ),
+      );
+      final box = tester
+          .widgetList<ChajiColumn>(find.byType(ChajiColumn))
+          .first
+          .boxes
+          .first;
+      expect(box.extent, closeTo(cell, 0.01), reason: 'not measured anew');
+      return box.slot;
+    }
+
+    // A new theme measures the slots again; it does not cut them again.
+    final first = await show('山 川');
+    expect(identical(await show('山 川', cell: 24), first), isTrue);
+
+    // Each of the three things a layout is asked with asks for another.
+    var last = first;
+    for (final next in [
+      () => show('山 河'),
+      () => show('山 河', code: true),
+      () => show('山 河', code: true, progression: Progression.leftToRight),
+    ]) {
+      final slot = await next();
+      expect(identical(slot, last), isFalse);
+      last = slot;
+    }
+  });
+
   testWidgets('a turned mark narrower than its cell is centred in it', (
     tester,
   ) async {

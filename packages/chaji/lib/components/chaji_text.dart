@@ -160,15 +160,19 @@ class ChajiText extends StatefulWidget {
   State<ChajiText> createState() => _ChajiTextState();
 }
 
-/// What the slots were measured against. A window being dragged rebuilds the
+/// What vertext was asked to lay out: all a [layout] depends on. Asking is a
+/// call into the native library that reads the whole passage and writes back
+/// every slot of it, so a rebuild that changes none of these asks nothing.
+typedef _Asked = ({String text, bool code, Progression progression});
+
+/// What the slots were measured against: the layout that cut them, by
+/// identity, and what they are drawn in. A window being dragged rebuilds the
 /// [LayoutBuilder] on every frame, and measuring every slot again each time
 /// would build a paragraph per slot per frame and drop the last lot on the
 /// floor. The length a column is cut to is not in here: it decides where the
 /// columns break, not how wide a slot is.
 typedef _Measured = ({
-  String text,
-  bool code,
-  Progression progression,
+  Vertical layout,
   ChajiTheme theme,
   WabFonts fonts,
   Color color,
@@ -176,8 +180,9 @@ typedef _Measured = ({
 });
 
 class _ChajiTextState extends State<ChajiText> {
+  _Asked? _asked;
+  Layout? _layout;
   _Measured? _measured;
-  Vertical? _vertical;
   List<List<ChajiSlotBox>> _boxes = const <List<ChajiSlotBox>>[];
 
   @override
@@ -193,7 +198,6 @@ class _ChajiTextState extends State<ChajiText> {
       }
     }
     _boxes = const <List<ChajiSlotBox>>[];
-    _vertical = null;
     _measured = null;
   }
 
@@ -201,7 +205,12 @@ class _ChajiTextState extends State<ChajiText> {
   Widget build(BuildContext context) {
     final text = widget.text;
     final code = widget.code;
-    final result = layout(text, code: code, progression: widget.progression);
+    final asked = (text: text, code: code, progression: widget.progression);
+    if (_asked != asked) {
+      _layout = layout(text, code: code, progression: widget.progression);
+      _asked = asked;
+    }
+    final result = _layout!;
     if (result is Horizontal) {
       _release();
       final builder = widget.horizontalBuilder;
@@ -219,18 +228,15 @@ class _ChajiTextState extends State<ChajiText> {
     final scale =
         MediaQuery.textScalerOf(context).scale(theme.cell) / theme.cell;
 
-    final asked = (
-      text: text,
-      code: code,
-      progression: vertical.progression,
+    final against = (
+      layout: vertical,
       theme: theme,
       fonts: fonts,
       color: color,
       scale: scale,
     );
-    if (_measured != asked) {
+    if (_measured != against) {
       _release();
-      _vertical = vertical;
       _boxes = [
         for (final slots in vertical.columns)
           [
@@ -245,9 +251,8 @@ class _ChajiTextState extends State<ChajiText> {
               ),
           ],
       ];
-      _measured = asked;
+      _measured = against;
     }
-    final measured = _vertical!;
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -269,7 +274,7 @@ class _ChajiTextState extends State<ChajiText> {
           }
         }
 
-        final advance = measured.progression == Progression.rightToLeft
+        final advance = vertical.progression == Progression.rightToLeft
             ? TextDirection.rtl
             : TextDirection.ltr;
         // The columns are painted, so nothing in them reaches a screen
