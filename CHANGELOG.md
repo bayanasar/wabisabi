@@ -40,9 +40,10 @@
   `focusNode`, `autofocus`, `enabled`, `readOnly`, `autofillHints` (inside an
   `AutofillGroup`, for password managers), `keyboardType`,
   `textInputAction`, `onFieldSubmitted`, `autocorrect` and
-  `enableSuggestions`. On the Material form it also takes `labelText`, which
-  names the field to a screen reader, `errorText`, drawn under it in the
-  theme's seal red with the rule turned red, and a `suffix` inside the field.
+  `enableSuggestions`. It also takes `labelText`, which names the field to a
+  screen reader, `errorText`, drawn under it in the theme's seal red, and a
+  `suffix` in the middle of the field's end. The Material form turns the
+  field's rule red with an error; the Cupertino form does not.
 - `WabSignInButton`: the "sign in with …" button a service puts on its
   sign-in page to send the person to an identity provider. A paper button
   with a square mark slot before the label and an equal blank after it, so
@@ -65,9 +66,14 @@
   reader reads each panel to its end before the next.
 - `WabTokenField`: a field whose entries become tokens (addresses, tags,
   names), with suggestions under it, a mark and a reason on a token that
-  needs the person's eye, and input methods left to finish composing.
-- `WabMultilineField` takes a `controller`, a `focusNode` and a `labelText`,
-  and grows with its text when `maxLines` is null.
+  needs the person's eye, and input methods left to finish composing. The
+  arrows lead from the empty field onto each token's remove button, so Tab
+  passes the whole list in one step. `splitOn` says what ends an entry, with
+  `separatorsButSpaces` for names, and `keyboardType` which keyboard a phone
+  shows.
+- `WabMultilineField` takes a `controller`, a `focusNode`, `autofocus`, a
+  `labelText` and an `errorText`, and grows with its text when `maxLines` is
+  null.
 
 ### Changed
 
@@ -89,10 +95,13 @@
   the app's Material localizations or by `dismissLabel`. `WabSlider` is moved
   by the arrows and says how far along it is; it takes a `label`.
 - `WabCheckbox`, `WabRadio` and `WabSwitch` are named by their `label`, and a
-  press on the label does what a press on the control does.
+  press on the label does what a press on the control does. A label longer
+  than the room for it goes on below, where it overflowed.
 - `WabSearchField` keeps its name once something is written: its hint, or a
   `labelText` where that says more. On the Material form alone. `WabDropdown`
   takes a `labelText`, drawn and read out.
+- The Cupertino form of `WabTextFormField` has its name, hint and text in the
+  kit's faces, as the Material form does.
 - Red words can be read at night. `WabColors.sealInkColor` is the seal's red
   as words are written in it: by day the same, at night taken towards the ink,
   4.7 to 1 or better on every ground, where the seal's own was 3.1 to 3.8.

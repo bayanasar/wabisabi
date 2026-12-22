@@ -135,6 +135,28 @@ void main() {
     expect((checked, chosen), (true, 1));
   });
 
+  testWidgets('a label longer than the room for it goes on below',
+      (tester) async {
+    const long = '收發郵件：替它的 agent 寫信、寄信、標記、移動和刪除';
+    await _show(
+      tester,
+      SizedBox(
+        width: 160,
+        child: Column(
+          children: [
+            WabCheckbox(value: false, label: long, onChanged: (_) {}),
+            WabSwitch(value: false, label: '短', onChanged: (_) {}),
+          ],
+        ),
+      ),
+    );
+    expect(tester.takeException(), isNull);
+    expect(
+      tester.getSize(find.text(long)).height,
+      greaterThan(tester.getSize(find.text('短')).height * 2),
+    );
+  });
+
   testWidgets('a slider is moved by the arrows and says where it is',
       (tester) async {
     var value = 50.0;

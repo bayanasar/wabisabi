@@ -73,6 +73,7 @@ class WabPress extends StatefulWidget {
     this.label,
     this.focusNode,
     this.autofocus = false,
+    this.onShowFocus,
   });
 
   final VoidCallback? onPressed;
@@ -82,6 +83,9 @@ class WabPress extends StatefulWidget {
   final String? label;
   final FocusNode? focusNode;
   final bool autofocus;
+
+  /// Whoever is told draws the focus: round more than [child].
+  final ValueChanged<bool>? onShowFocus;
 
   @override
   State<WabPress> createState() => _WabPressState();
@@ -105,12 +109,14 @@ class _WabPressState extends State<WabPress> {
         mouseCursor:
             enabled ? SystemMouseCursors.click : SystemMouseCursors.basic,
         onShowFocusHighlight: (v) {
-          if (_focusShown != v) setState(() => _focusShown = v);
+          if (_focusShown == v) return;
+          setState(() => _focusShown = v);
+          widget.onShowFocus?.call(v);
         },
         actions: wabPressActions(widget.onPressed),
         child: wabFocusRing(
           WabTheme.of(context),
-          shown: _focusShown && enabled,
+          shown: _focusShown && enabled && widget.onShowFocus == null,
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: widget.onPressed,

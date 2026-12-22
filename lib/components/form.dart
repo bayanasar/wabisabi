@@ -6,6 +6,7 @@ import '../theme/typography.dart';
 import '../theme/wab_colors.dart';
 import '../theme/wab_theme.dart';
 import '../tokens/spacing.dart';
+import 'invalid.dart';
 import 'press.dart';
 
 OutlineInputBorder _wabRuleBorder(
@@ -49,11 +50,21 @@ InputDecoration wabInputDecoration(
   );
 }
 
+OutlineInputBorder _wabErrorBorder(WabColors wab, WabRuleKind kind) =>
+    OutlineInputBorder(
+      borderRadius: BorderRadius.zero,
+      borderSide: BorderSide(
+        color: wab.sealColor,
+        width: WabRuleFrame.ruleWidth(kind),
+      ),
+    );
+
 /// Multi-line field uses the stronger single book rule.
 ///
 /// Give it a [controller] to read and set its text, as a formatting
 /// toolbar does, and a [labelText] for its name, shown and said to a
-/// screen reader. A null [maxLines] lets it grow with its text.
+/// screen reader. A null [maxLines] lets it grow with its text. [errorText] is
+/// shown under it and marks it invalid, as on a `WabTextFormField`.
 class WabMultilineField extends StatelessWidget {
   const WabMultilineField({
     super.key,
@@ -63,7 +74,9 @@ class WabMultilineField extends StatelessWidget {
     this.maxLines = 5,
     this.controller,
     this.focusNode,
+    this.autofocus = false,
     this.labelText,
+    this.errorText,
   });
 
   final String? hintText;
@@ -72,31 +85,42 @@ class WabMultilineField extends StatelessWidget {
   final int? maxLines;
   final TextEditingController? controller;
   final FocusNode? focusNode;
+  final bool autofocus;
   final String? labelText;
+  final String? errorText;
 
   @override
   Widget build(BuildContext context) {
     final wab = WabTheme.of(context);
-    return TextField(
-      controller: controller,
-      focusNode: focusNode,
-      minLines: minLines,
-      maxLines: maxLines,
-      onChanged: onChanged,
-      keyboardType: TextInputType.multiline,
-      style: TextStyle(
-        color: wab.textColor,
-        fontFamilyFallback: WabFonts.of(context).kaiFallback,
-      ),
-      decoration: wabInputDecoration(
-        context,
-        hintText: hintText,
-        kind: WabRuleKind.single,
-      ).copyWith(
-        labelText: labelText,
-        labelStyle: TextStyle(color: wab.mutedColor),
-        floatingLabelStyle: TextStyle(color: wab.textColor),
-        alignLabelWithHint: true,
+    return wabMarked(
+      invalid: errorText != null,
+      child: TextField(
+        controller: controller,
+        focusNode: focusNode,
+        autofocus: autofocus,
+        minLines: minLines,
+        maxLines: maxLines,
+        onChanged: onChanged,
+        keyboardType: TextInputType.multiline,
+        style: TextStyle(
+          color: wab.textColor,
+          fontFamilyFallback: WabFonts.of(context).kaiFallback,
+        ),
+        decoration: wabInputDecoration(
+          context,
+          hintText: hintText,
+          kind: WabRuleKind.single,
+        ).copyWith(
+          labelText: labelText,
+          labelStyle: TextStyle(color: wab.mutedColor),
+          floatingLabelStyle: TextStyle(color: wab.textColor),
+          alignLabelWithHint: true,
+          errorText: errorText,
+          errorMaxLines: wabErrorLines,
+          errorStyle: wabErrorStyle(context),
+          errorBorder: _wabErrorBorder(wab, WabRuleKind.single),
+          focusedErrorBorder: _wabErrorBorder(wab, WabRuleKind.single),
+        ),
       ),
     );
   }
@@ -117,15 +141,17 @@ Widget _labelled(
       control,
       if (label != null)
         // The control is what a screen reader and the keys press.
-        GestureDetector(
-          excludeFromSemantics: true,
-          behavior: HitTestBehavior.opaque,
-          onTap: onPressed,
-          child: Padding(
-            padding: EdgeInsets.only(left: gap),
-            child: Text(
-              label,
-              style: TextStyle(color: WabTheme.of(context).textColor),
+        Flexible(
+          child: GestureDetector(
+            excludeFromSemantics: true,
+            behavior: HitTestBehavior.opaque,
+            onTap: onPressed,
+            child: Padding(
+              padding: EdgeInsets.only(left: gap),
+              child: Text(
+                label,
+                style: TextStyle(color: WabTheme.of(context).textColor),
+              ),
             ),
           ),
         ),

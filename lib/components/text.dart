@@ -1,17 +1,15 @@
-import 'dart:ui' show SemanticsValidationResult;
-
 import 'package:flutter/material.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/services.dart';
 
 import 'form.dart';
+import 'invalid.dart';
 import 'wab_utils.dart';
 import 'wab_widget.dart';
 import '../materials/rule_frame.dart';
 import '../theme/typography.dart';
 import '../theme/wab_colors.dart';
 import '../theme/wab_theme.dart';
-import '../theme/type_scale.dart';
 
 BoxDecoration _cupertinoFieldDecoration(WabColors wab, WabRuleKind kind) =>
     BoxDecoration(
@@ -34,11 +32,7 @@ class WabWarningText extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Text(
         text,
-        style: TextStyle(
-          color: WabTheme.of(context).sealInkColor,
-          fontSize: WabType.label,
-          fontFamilyFallback: WabFonts.of(context).kaiFallback,
-        ),
+        style: wabErrorStyle(context),
       );
 }
 
@@ -52,8 +46,7 @@ class WabWarningText extends StatelessWidget {
 /// field to a screen reader as well as on screen, and [errorText] is shown
 /// under it in the theme's seal red and read out with it. On the Cupertino
 /// form [labelText] is the row's prefix, which the field's semantics take in
-/// as its name; [errorText] and [suffix] are drawn
-/// on the Material form only, as the Cupertino row has no slot for them.
+/// as its name.
 class WabTextFormField extends WabWidget {
   const WabTextFormField({
     super.key,
@@ -104,7 +97,9 @@ class WabTextFormField extends WabWidget {
 
   @override
   CupertinoTextFormFieldRow createCupertinoWidget(BuildContext context) =>
-      CupertinoTextFormFieldRow(
+      _CupertinoRow(
+        errorText: errorText,
+        suffix: suffix,
         controller: controller,
         focusNode: focusNode,
         autofocus: autofocus,
@@ -124,19 +119,22 @@ class WabTextFormField extends WabWidget {
             ? null
             : Text(
                 labelText!,
-                style: TextStyle(color: WabTheme.of(context).mutedColor),
+                style: TextStyle(
+                  color: WabTheme.of(context).mutedColor,
+                  fontFamilyFallback: WabFonts.of(context).kaiFallback,
+                ),
               ),
         padding: EdgeInsets.all(padding),
-        style: TextStyle(color: WabTheme.of(context).textColor),
-        decoration:
-            _cupertinoFieldDecoration(WabTheme.of(context), WabRuleKind.thin),
+        style: TextStyle(
+          color: WabTheme.of(context).textColor,
+          fontFamilyFallback: WabFonts.of(context).kaiFallback,
+        ),
+        box: _cupertinoFieldDecoration(WabTheme.of(context), WabRuleKind.thin),
       );
 
   @override
   Widget createMaterialWidget(BuildContext context) {
     final wab = WabTheme.of(context);
-    // Material shows [errorText] and reads it out, but does not mark the field
-    // itself invalid; on the web that is aria-invalid on the input.
     final field = TextFormField(
       controller: controller,
       focusNode: focusNode,
@@ -162,29 +160,18 @@ class WabTextFormField extends WabWidget {
         labelStyle: TextStyle(color: wab.mutedColor),
         floatingLabelStyle: TextStyle(color: wab.textColor),
         errorText: errorText,
-        // An error is a sentence for a person, not a code: never cut short.
-        errorMaxLines: 4,
-        errorStyle: TextStyle(
-          color: wab.sealInkColor,
-          fontSize: WabType.label,
-          fontFamilyFallback: WabFonts.of(context).kaiFallback,
-        ),
+        errorMaxLines: wabErrorLines,
+        errorStyle: wabErrorStyle(context),
         errorBorder: _ruled(wab.sealColor),
         focusedErrorBorder: _ruled(wab.sealColor),
-        suffixIcon: suffix,
+        // The slot is at least 48 high; what is lower goes to its middle.
+        suffixIcon: suffix == null
+            ? null
+            : Align(widthFactor: 1, heightFactor: 1, child: suffix),
         contentPadding: EdgeInsets.symmetric(horizontal: padding, vertical: 12),
       ),
     );
-    return Semantics(
-      // valid, not none, without an error: an annotated Semantics always,
-      // so the field keeps one node as the error comes and goes. With none
-      // the node changed hands each time, and on the web the focused input
-      // was rebuilt empty under the person typing.
-      validationResult: errorText == null
-          ? SemanticsValidationResult.valid
-          : SemanticsValidationResult.invalid,
-      child: field,
-    );
+    return wabMarked(invalid: errorText != null, child: field);
   }
 
   static OutlineInputBorder _ruled(Color color) => OutlineInputBorder(
@@ -194,6 +181,72 @@ class WabTextFormField extends WabWidget {
           width: WabRuleFrame.ruleWidth(WabRuleKind.thin),
         ),
       );
+}
+
+/// Flutter's row, with what its constructor has no place for: an error the
+/// caller knows of, in the row's own slot under the field, and a suffix.
+class _CupertinoRow extends CupertinoTextFormFieldRow {
+  _CupertinoRow({
+    required this.errorText,
+    required this.suffix,
+    required this.box,
+    super.controller,
+    super.focusNode,
+    super.autofocus,
+    super.enabled,
+    super.readOnly,
+    super.obscureText,
+    super.validator,
+    super.onChanged,
+    super.onFieldSubmitted,
+    super.keyboardType,
+    super.textInputAction,
+    super.autofillHints,
+    super.autocorrect,
+    super.enableSuggestions,
+    super.placeholder,
+    super.prefix,
+    super.padding,
+    super.style,
+    // Drawn here, round the field and its suffix.
+  }) : super(decoration: null);
+
+  final String? errorText;
+  final Widget? suffix;
+  final BoxDecoration box;
+
+  @override
+  FormFieldBuilder<String> get builder => (field) {
+        final row = super.builder(field) as CupertinoFormRow;
+        return CupertinoFormRow(
+          prefix: row.prefix,
+          padding: row.padding,
+          // The validator's first, as on the Material form. The caller's is
+          // no forceErrorText: a form would never be valid while it stands.
+          error: switch (field.errorText ?? errorText) {
+            final error? => WabWarningText(text: error),
+            null => null,
+          },
+          child: DecoratedBox(
+            decoration: box,
+            child: Row(
+              children: [
+                Expanded(
+                  child: wabMarked(
+                    invalid: errorText != null,
+                    child: row.child,
+                  ),
+                ),
+                if (suffix case final suffix?)
+                  Padding(
+                    padding: const EdgeInsetsDirectional.only(end: 6),
+                    child: suffix,
+                  ),
+              ],
+            ),
+          ),
+        );
+      };
 }
 
 /// Owns its [TextEditingController] so the field keeps its text and caret

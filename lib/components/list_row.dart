@@ -166,7 +166,8 @@ class _WabListRowState extends State<WabListRow> {
         container: true,
         button: enabled,
         selected: widget.selected,
-        enabled: enabled,
+        // One that opens nothing is a line to read, not a button that is off.
+        enabled: enabled ? true : null,
         child: FocusableActionDetector(
           enabled: enabled,
           focusNode: widget.focusNode,

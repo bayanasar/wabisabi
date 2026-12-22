@@ -1,6 +1,7 @@
 import 'dart:ui' show SemanticsValidationResult;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart' show SemanticsNode;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wabisabi/wabisabi.dart';
 
@@ -138,6 +139,190 @@ void main() {
     expect(id(), node);
     handle.dispose();
   }, skip: wabIsIos());
+
+  testWidgets('a field that a form finds wrong is marked invalid too',
+      (tester) async {
+    final form = GlobalKey<FormState>();
+    await tester.pumpWidget(_app(Form(
+      key: form,
+      child: WabTextFormField(
+        labelText: '名字',
+        validator: (v) => (v ?? '').isEmpty ? '要填' : null,
+      ),
+    )));
+    SemanticsValidationResult result() => tester
+        .getSemantics(find.byType(EditableText))
+        .getSemanticsData()
+        .validationResult;
+    expect(result(), isNot(SemanticsValidationResult.invalid));
+    expect(form.currentState!.validate(), isFalse);
+    await tester.pump();
+    expect(find.text('要填'), findsOneWidget);
+    expect(result(), SemanticsValidationResult.invalid);
+    form.currentState!.reset();
+    await tester.pump();
+    expect(result(), isNot(SemanticsValidationResult.invalid));
+  });
+
+  testWidgets('a suffix stands at the middle of the field', (tester) async {
+    await tester.pumpWidget(_app(WabTextFormField(
+      labelText: '密碼',
+      suffix: WabTextLink(label: '顯示', onPressed: () {}),
+    )));
+    final field = tester.getRect(find.byType(TextField));
+    final link = tester.getRect(find.text('顯示'));
+    // Not stretched to the slot, with its words at the top.
+    expect(link.height, lessThan(field.height / 1.5));
+    expect(link.center.dy, moreOrLessEquals(field.center.dy, epsilon: 1));
+    expect(link.right, lessThanOrEqualTo(field.right));
+    expect(link.left, greaterThan(field.center.dx));
+  });
+
+  group('on the Cupertino form', () {
+    // Drawn on any host: the form the kit picks on iOS and macOS.
+    Widget form(WabTextFormField field) =>
+        _app(Builder(builder: field.createCupertinoWidget));
+
+    testWidgets('an error is drawn in seal red, and marks the field',
+        (tester) async {
+      SemanticsNode node() => tester.getSemantics(find.byType(EditableText));
+      SemanticsValidationResult result() =>
+          node().getSemanticsData().validationResult;
+      const said = '賬號或密碼不對，請再試一次，或者請管理員重設密碼';
+      WabTextFormField field({String? error}) => WabTextFormField(
+            labelText: '密碼',
+            errorText: error,
+            validator: (_) => '要填',
+          );
+      await tester.pumpWidget(form(field()));
+      await tester.enterText(find.byType(EditableText), 'tea');
+      final id = node().id;
+      expect(result(), isNot(SemanticsValidationResult.invalid));
+
+      await tester.pumpWidget(form(field(error: said)));
+      await tester.pump();
+      final error = tester.widget<Text>(find.text(said));
+      final wab = WabTheme.of(tester.element(find.text(said)));
+      expect(error.style?.color, wab.sealInkColor);
+      expect(result(), SemanticsValidationResult.invalid);
+      expect(node().id, id, reason: 'the same node, not a new one');
+      expect(find.text('tea'), findsOneWidget);
+      expect(
+        tester.getTopLeft(find.text(said)).dy,
+        greaterThanOrEqualTo(
+          tester.getBottomLeft(find.byType(EditableText)).dy,
+        ),
+      );
+
+      await tester.pumpWidget(form(field()));
+      await tester.pump();
+      expect(find.text(said), findsNothing);
+      expect(result(), isNot(SemanticsValidationResult.invalid));
+      expect(node().id, id);
+    });
+
+    testWidgets('its name, hint and text are in the kit\'s faces',
+        (tester) async {
+      await tester.pumpWidget(form(
+        const WabTextFormField(labelText: '名字', hintText: '兩到十個字'),
+      ));
+      final kai =
+          WabFonts.of(tester.element(find.byType(EditableText))).kaiFallback;
+      for (final text in ['名字', '兩到十個字']) {
+        expect(
+          tester.widget<Text>(find.text(text)).style?.fontFamilyFallback,
+          kai,
+        );
+      }
+      expect(
+        tester
+            .widget<EditableText>(find.byType(EditableText))
+            .style
+            .fontFamilyFallback,
+        kai,
+      );
+    });
+
+    testWidgets('what the caller says is wrong holds up no form',
+        (tester) async {
+      final key = GlobalKey<FormState>();
+      final field = WabTextFormField(
+        labelText: '密碼',
+        errorText: '密碼不對',
+        validator: (v) => (v ?? '').isEmpty ? '要填' : null,
+      );
+      for (final draw in [
+        field.createMaterialWidget,
+        field.createCupertinoWidget,
+      ]) {
+        await tester.pumpWidget(_app(Form(
+          key: key,
+          child: Builder(key: UniqueKey(), builder: draw),
+        )));
+        expect(find.text('密碼不對'), findsOneWidget);
+        expect(key.currentState!.validate(), isFalse);
+        await tester.pumpAndSettle();
+        expect(find.text('要填'), findsOneWidget);
+        expect(find.text('密碼不對'), findsNothing);
+        await tester.enterText(find.byType(EditableText), 'tea');
+        expect(key.currentState!.validate(), isTrue);
+        await tester.pumpAndSettle();
+        expect(find.text('密碼不對'), findsOneWidget);
+      }
+    });
+
+    testWidgets('a suffix sits inside the field, and can be pressed',
+        (tester) async {
+      var presses = 0;
+      await tester.pumpWidget(form(WabTextFormField(
+        labelText: '密碼',
+        obscureText: true,
+        suffix: WabTextLink(label: '顯示', onPressed: () => presses++),
+      )));
+      final wab = WabTheme.of(tester.element(find.text('顯示')));
+      final box = find.byWidgetPredicate((w) =>
+          w is DecoratedBox &&
+          w.decoration is BoxDecoration &&
+          (w.decoration as BoxDecoration).border != null &&
+          (w.decoration as BoxDecoration).color ==
+              wab.scratchColor.withValues(alpha: .58));
+      final field = tester.getRect(box);
+      expect(field.contains(tester.getCenter(find.text('顯示'))), isTrue);
+      expect(
+        field.contains(tester.getCenter(find.byType(EditableText))),
+        isTrue,
+      );
+      await tester.tap(find.text('顯示'));
+      expect(presses, 1);
+    });
+  });
+
+  testWidgets('a multiline field says what is wrong with it', (tester) async {
+    SemanticsNode node() => tester.getSemantics(find.byType(EditableText));
+    await tester.pumpWidget(_app(
+      const WabMultilineField(labelText: '正文', autofocus: true),
+    ));
+    await tester.pump();
+    final id = node().id;
+    expect(
+      tester.widget<EditableText>(find.byType(EditableText)).focusNode.hasFocus,
+      isTrue,
+    );
+    await tester.pumpWidget(_app(
+      const WabMultilineField(labelText: '正文', errorText: '太長'),
+    ));
+    await tester.pumpAndSettle();
+    final wab = WabTheme.of(tester.element(find.text('太長')));
+    expect(
+      tester.widget<Text>(find.text('太長')).style?.color,
+      wab.sealInkColor,
+    );
+    expect(
+      node().getSemanticsData().validationResult,
+      SemanticsValidationResult.invalid,
+    );
+    expect(node().id, id);
+  });
 
   testWidgets('a multiline field takes a controller, a name, and grows', (
     tester,

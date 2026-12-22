@@ -9,6 +9,7 @@ import '../theme/wab_theme.dart';
 import '../tokens/material.dart';
 import 'form.dart';
 import 'list_row.dart';
+import 'press.dart';
 
 /// How a token of [WabTokenField] is marked.
 enum WabTokenTone {
@@ -50,17 +51,21 @@ class WabTokenSuggestion {
 /// A field whose entries become tokens: addresses, tags, names.
 ///
 /// What is typed becomes a token at a separator (comma, semicolon, space,
-/// either width, or a line break), at Enter and when the field loses the
-/// focus; pasted text with separators becomes several at once. Text an
-/// input method is still composing is left whole: a pinyin syllable break
-/// is no separator. The field does not keep the
-/// tokens: it hands each entry to [onAdd], trimmed, and draws [tokens] as
-/// given, so the caller decides what an entry is and how it is marked.
+/// either width, or a line break; [splitOn] says otherwise), at Enter and
+/// when the field loses the focus; pasted text with separators becomes
+/// several at once. Text an input method is still composing is left whole: a
+/// pinyin syllable break is no separator. The field does not keep the tokens:
+/// it hands each entry to [onAdd], trimmed, and draws [tokens] as given, so
+/// the caller decides what an entry is and how it is marked.
 ///
 /// Backspace in an empty field removes the last token, and each token has
-/// a remove button that a screen reader hears as [removeLabel]. While
-/// [suggestions] are given they are listed under the field: up and down
-/// move through them, Enter or a tap chooses one, Escape leaves them.
+/// a remove button that a screen reader hears as [removeLabel]. The arrow
+/// back from an empty field leads onto those buttons and along them; Enter,
+/// Space, Backspace or Delete removes the one it is on, and Escape or the
+/// arrow past the last leads to the field again.
+///
+/// While [suggestions] are given they are listed under the field: up and
+/// down move through them, Enter or a tap chooses one, Escape leaves them.
 class WabTokenField extends StatefulWidget {
   const WabTokenField({
     super.key,
@@ -74,6 +79,8 @@ class WabTokenField extends StatefulWidget {
     this.suggestions = const [],
     this.focusNode,
     this.autofocus = false,
+    this.splitOn = separators,
+    this.keyboardType,
   });
 
   final List<WabToken> tokens;
@@ -96,21 +103,23 @@ class WabTokenField extends StatefulWidget {
   final FocusNode? focusNode;
   final bool autofocus;
 
-  /// What ends an entry.
-  static const separators = {
-    ',',
-    ';',
-    '，',
-    '；',
-    '、',
-    ' ',
-    '\u3000',
-    '\n',
-    '\r',
-  };
+  /// What ends an entry: [separators], for addresses, unless given. For names
+  /// and others with spaces in them, [separatorsButSpaces].
+  final Set<String> splitOn;
 
-  static bool _separates(int rune) =>
-      separators.contains(String.fromCharCode(rune));
+  /// What a phone's keyboard is laid out for: addresses, unless given. On the
+  /// web only [TextInputType.multiline] keeps the line breaks of a pasted list,
+  /// so that is what is used there unless given.
+  final TextInputType? keyboardType;
+
+  /// A comma, a semicolon, a space or a line break, as the Latin and the
+  /// Chinese keyboards have them.
+  static const separators = {...separatorsButSpaces, ' ', '\u3000'};
+
+  /// [separators], where a space is part of an entry.
+  static const separatorsButSpaces = {',', ';', '，', '；', '、', '\n', '\r'};
+
+  bool _separates(int rune) => splitOn.contains(String.fromCharCode(rune));
 
   @override
   State<WabTokenField> createState() => _WabTokenFieldState();
@@ -130,6 +139,7 @@ class _WabTokenFieldState extends State<WabTokenField> {
     super.initState();
     _focus.addListener(_onFocus);
     _text.addListener(_onValue);
+    _fitMarks();
   }
 
   bool _composing = false;
@@ -141,7 +151,7 @@ class _WabTokenFieldState extends State<WabTokenField> {
     final now = c.isValid && !c.isCollapsed;
     final ended = _composing && !now;
     _composing = now;
-    if (ended && _text.text.runes.any(WabTokenField._separates)) {
+    if (ended && _text.text.runes.any(widget._separates)) {
       _changed(_text.text);
     }
   }
@@ -149,6 +159,7 @@ class _WabTokenFieldState extends State<WabTokenField> {
   @override
   void didUpdateWidget(WabTokenField old) {
     super.didUpdateWidget(old);
+    _fitMarks();
     if (old.focusNode != widget.focusNode) {
       (old.focusNode ?? _ownFocus)?.removeListener(_onFocus);
       _focus.addListener(_onFocus);
@@ -181,6 +192,9 @@ class _WabTokenFieldState extends State<WabTokenField> {
     _focus.removeListener(_onFocus);
     _text.removeListener(_onValue);
     _ownFocus?.dispose();
+    for (final mark in _marks) {
+      mark.dispose();
+    }
     _text.dispose();
     super.dispose();
   }
@@ -210,12 +224,12 @@ class _WabTokenFieldState extends State<WabTokenField> {
     }
   }
 
-  static List<String> _split(String text) {
+  List<String> _split(String text) {
     final entries = <String>[];
     final current = StringBuffer();
     for (final rune in text.runes) {
       final c = String.fromCharCode(rune);
-      if (WabTokenField._separates(rune)) {
+      if (widget._separates(rune)) {
         if (current.toString().trim().isNotEmpty) {
           entries.add(current.toString().trim());
         }
@@ -240,12 +254,12 @@ class _WabTokenFieldState extends State<WabTokenField> {
     // Code points, not grapheme clusters: \r\n is one cluster, and two
     // separators. The field has no line limit, so a line break typed or
     // pasted reaches here: a single-line field drops it before onChanged.
-    if (!unfinished && text.runes.any(WabTokenField._separates)) {
+    if (!unfinished && text.runes.any(widget._separates)) {
       // Everything up to the last separator is entries; after it, the
       // start of the next one.
       var cut = text.length;
-      while (cut > 0 &&
-          !WabTokenField.separators.contains(text.substring(cut - 1, cut))) {
+      while (
+          cut > 0 && !widget.splitOn.contains(text.substring(cut - 1, cut))) {
         cut--;
       }
       final done = text.substring(0, cut);
@@ -275,6 +289,73 @@ class _WabTokenFieldState extends State<WabTokenField> {
     _focus.requestFocus();
   }
 
+  /// The arrow towards the tokens, which are before the text.
+  LogicalKeyboardKey get _back => switch (Directionality.of(context)) {
+        TextDirection.ltr => LogicalKeyboardKey.arrowLeft,
+        TextDirection.rtl => LogicalKeyboardKey.arrowRight,
+      };
+
+  /// The focus of each token's remove button. The arrows lead to them, not
+  /// Tab: a list of twenty would be twenty stops on the way to the field.
+  final _marks = <FocusNode>[];
+
+  void _fitMarks() {
+    final n = widget.tokens.length;
+    while (_marks.length < n) {
+      _marks.add(FocusNode(skipTraversal: true, debugLabel: 'remove token'));
+    }
+    if (_marks.length == n) return;
+    // The one whose button was pressed is gone: the next is in its place, or,
+    // it having been the last, the one before.
+    final here = _marks.indexWhere((m) => m.hasFocus);
+    final gone = _marks.sublist(n);
+    _marks.length = n;
+    if (here >= n) (n == 0 ? _focus : _marks.last).requestFocus();
+    // After the frame that takes their buttons out.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      for (final mark in gone) {
+        mark.dispose();
+      }
+    });
+  }
+
+  KeyEventResult _onMarkKey(int i, KeyEvent event) {
+    if (event is KeyUpEvent || _modified()) return KeyEventResult.ignored;
+    final key = event.logicalKey;
+    // The focus goes on to the next token, so a key held would take that too.
+    if (event is KeyRepeatEvent && _removes.contains(key)) {
+      return KeyEventResult.handled;
+    }
+    if (key == _back) {
+      if (i > 0) _marks[i - 1].requestFocus();
+      return KeyEventResult.handled;
+    }
+    if (key == LogicalKeyboardKey.arrowLeft ||
+        key == LogicalKeyboardKey.arrowRight) {
+      (i + 1 < _marks.length ? _marks[i + 1] : _focus).requestFocus();
+      return KeyEventResult.handled;
+    }
+    if (key == LogicalKeyboardKey.escape) {
+      _focus.requestFocus();
+      return KeyEventResult.handled;
+    }
+    if (key == LogicalKeyboardKey.backspace ||
+        key == LogicalKeyboardKey.delete) {
+      widget.onRemove(i);
+      return KeyEventResult.handled;
+    }
+    return KeyEventResult.ignored;
+  }
+
+  /// Enter and Space by way of the button itself.
+  static final _removes = {
+    LogicalKeyboardKey.enter,
+    LogicalKeyboardKey.numpadEnter,
+    LogicalKeyboardKey.space,
+    LogicalKeyboardKey.backspace,
+    LogicalKeyboardKey.delete,
+  };
+
   static bool _modified() {
     final k = HardwareKeyboard.instance;
     return k.isControlPressed || k.isMetaPressed || k.isAltPressed;
@@ -294,10 +375,14 @@ class _WabTokenFieldState extends State<WabTokenField> {
       return KeyEventResult.ignored;
     }
     final key = event.logicalKey;
-    if (key == LogicalKeyboardKey.backspace &&
-        _text.text.isEmpty &&
-        widget.tokens.isNotEmpty) {
-      widget.onRemove(widget.tokens.length - 1);
+    final before = widget.tokens.isNotEmpty && _text.text.isEmpty;
+    if (before && key == LogicalKeyboardKey.backspace) {
+      // Pressed for it: a key held to clear what is typed stops there.
+      if (event is KeyDownEvent) widget.onRemove(widget.tokens.length - 1);
+      return KeyEventResult.handled;
+    }
+    if (before && key == _back && !_modified()) {
+      _marks.last.requestFocus();
       return KeyEventResult.handled;
     }
     // Enter adds what is typed, as a separator would, and is no line
@@ -372,6 +457,8 @@ class _WabTokenFieldState extends State<WabTokenField> {
               token: token,
               removeLabel: widget.removeLabel(token.label),
               onRemove: () => widget.onRemove(i),
+              focusNode: _marks[i],
+              onKey: (event) => _onMarkKey(i, event),
             ),
           ConstrainedBox(
             constraints: const BoxConstraints(minWidth: 96),
@@ -398,9 +485,10 @@ class _WabTokenFieldState extends State<WabTokenField> {
                       // On the web an address keyboard is an <input>, which
                       // drops the line breaks of a paste; a multiline one
                       // is a <textarea>, which keeps them.
-                      keyboardType: kIsWeb
-                          ? TextInputType.multiline
-                          : TextInputType.emailAddress,
+                      keyboardType: widget.keyboardType ??
+                          (kIsWeb
+                              ? TextInputType.multiline
+                              : TextInputType.emailAddress),
                       autocorrect: false,
                       enableSuggestions: false,
                       style: TextStyle(
@@ -461,25 +549,37 @@ class _WabTokenFieldState extends State<WabTokenField> {
   }
 }
 
-class _Chip extends StatelessWidget {
+class _Chip extends StatefulWidget {
   const _Chip({
     required this.token,
     required this.removeLabel,
     required this.onRemove,
+    required this.focusNode,
+    required this.onKey,
   });
 
   final WabToken token;
   final String removeLabel;
   final VoidCallback onRemove;
+  final FocusNode focusNode;
+  final KeyEventResult Function(KeyEvent event) onKey;
+
+  @override
+  State<_Chip> createState() => _ChipState();
+}
+
+class _ChipState extends State<_Chip> {
+  bool _focusShown = false;
 
   @override
   Widget build(BuildContext context) {
+    final token = widget.token;
     final wab = WabTheme.of(context);
     final kai = WabFonts.of(context).kaiFallback;
     final error = token.tone == WabTokenTone.error;
     final marked = token.tone != WabTokenTone.plain;
     final ink = error ? WAB_SEAL_TEXT : wab.textColor;
-    return Container(
+    final chip = Container(
       padding: const EdgeInsetsDirectional.only(start: 8),
       decoration: BoxDecoration(
         color: error ? wab.sealColor : wab.surfaceColor,
@@ -514,17 +614,15 @@ class _Chip extends StatelessWidget {
               ),
             ),
           ),
-          Semantics(
-            container: true,
-            button: true,
-            label: removeLabel,
-            // Its own tap, as the button's is excluded with the rest.
-            onTap: onRemove,
-            excludeSemantics: true,
-            child: InkResponse(
-              onTap: onRemove,
-              canRequestFocus: false,
-              radius: 12,
+          Focus(
+            canRequestFocus: false,
+            skipTraversal: true,
+            onKeyEvent: (_, event) => widget.onKey(event),
+            child: WabPress(
+              onPressed: widget.onRemove,
+              label: widget.removeLabel,
+              focusNode: widget.focusNode,
+              onShowFocus: (shown) => setState(() => _focusShown = shown),
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                 child: Icon(Icons.close, size: WabType.body, color: ink),
@@ -534,5 +632,6 @@ class _Chip extends StatelessWidget {
         ],
       ),
     );
+    return wabFocusRing(wab, shown: _focusShown, child: chip);
   }
 }

@@ -6,7 +6,19 @@ import 'package:wabisabi/wabisabi.dart';
 
 /// A field that keeps what it is given, as a caller would.
 class _Host extends StatefulWidget {
-  const _Host({this.suggestions = const [], this.tone, this.fresh = false});
+  const _Host({
+    super.key,
+    this.suggestions = const [],
+    this.tone,
+    this.fresh = false,
+    this.direction = TextDirection.ltr,
+    this.splitOn = WabTokenField.separators,
+    this.keyboardType,
+  });
+
+  final TextDirection direction;
+  final Set<String> splitOn;
+  final TextInputType? keyboardType;
 
   final List<WabTokenSuggestion> suggestions;
 
@@ -32,24 +44,30 @@ class _HostState extends State<_Host> {
         home: Scaffold(
           body: Column(
             children: [
-              WabTokenField(
-                labelText: 'To',
-                tokens: [
-                  for (final e in entries)
-                    WabToken(
-                      e,
-                      tone: widget.tone?.call(e) ?? WabTokenTone.plain,
-                      note: widget.tone?.call(e) == WabTokenTone.error
-                          ? 'outside'
-                          : null,
-                    ),
-                ],
-                suggestions:
-                    widget.fresh ? [...widget.suggestions] : widget.suggestions,
-                removeLabel: (label) => 'Remove $label',
-                onChanged: typed.add,
-                onAdd: (e) => setState(() => entries.add(e)),
-                onRemove: (i) => setState(() => entries.removeAt(i)),
+              Directionality(
+                textDirection: widget.direction,
+                child: WabTokenField(
+                  splitOn: widget.splitOn,
+                  keyboardType: widget.keyboardType,
+                  labelText: 'To',
+                  tokens: [
+                    for (final e in entries)
+                      WabToken(
+                        e,
+                        tone: widget.tone?.call(e) ?? WabTokenTone.plain,
+                        note: widget.tone?.call(e) == WabTokenTone.error
+                            ? 'outside'
+                            : null,
+                      ),
+                  ],
+                  suggestions: widget.fresh
+                      ? [...widget.suggestions]
+                      : widget.suggestions,
+                  removeLabel: (label) => 'Remove $label',
+                  onChanged: typed.add,
+                  onAdd: (e) => setState(() => entries.add(e)),
+                  onRemove: (i) => setState(() => entries.removeAt(i)),
+                ),
               ),
               const TextField(key: Key('next')),
             ],
@@ -102,6 +120,210 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.backspace);
     await tester.pump();
     expect(_host(tester).entries, ['a']);
+  });
+
+  testWidgets('Backspace held to clear what is typed takes no token',
+      (tester) async {
+    await tester.pumpWidget(const _Host());
+    await tester.enterText(_input, 'a,b,');
+    await tester.pump();
+    await tester.sendKeyRepeatEvent(LogicalKeyboardKey.backspace);
+    await tester.sendKeyRepeatEvent(LogicalKeyboardKey.backspace);
+    await tester.pump();
+    expect(_host(tester).entries, ['a', 'b']);
+  });
+
+  for (final (direction, back, on) in [
+    (
+      TextDirection.ltr,
+      LogicalKeyboardKey.arrowLeft,
+      LogicalKeyboardKey.arrowRight,
+    ),
+    (
+      TextDirection.rtl,
+      LogicalKeyboardKey.arrowRight,
+      LogicalKeyboardKey.arrowLeft,
+    ),
+  ]) {
+    testWidgets('${direction.name}: the arrows lead to each token\'s button',
+        (tester) async {
+      await tester.pumpWidget(_Host(direction: direction));
+      await tester.enterText(_input, 'a,b,c,d,');
+      await tester.pump();
+      Future<void> press(LogicalKeyboardKey key) async {
+        await tester.sendKeyEvent(key);
+        await tester.pump();
+        await tester.pump();
+      }
+
+      bool typing() => tester.widget<EditableText>(_input).focusNode.hasFocus;
+      expect(typing(), isTrue);
+      await press(back);
+      expect(typing(), isFalse);
+      expect(
+        tester.getSemantics(find.bySemanticsLabel('Remove d')),
+        isSemantics(isButton: true, isFocused: true, hasTapAction: true),
+      );
+      await press(back);
+      await press(back);
+      expect(
+        tester.getSemantics(find.bySemanticsLabel('Remove b')),
+        isSemantics(isFocused: true),
+      );
+      await press(LogicalKeyboardKey.enter);
+      expect(_host(tester).entries, ['a', 'c', 'd']);
+      expect(
+        tester.getSemantics(find.bySemanticsLabel('Remove c')),
+        isSemantics(isFocused: true),
+        reason: 'the next is in its place',
+      );
+      await press(on);
+      await press(LogicalKeyboardKey.delete);
+      expect(_host(tester).entries, ['a', 'c']);
+      expect(
+        tester.getSemantics(find.bySemanticsLabel('Remove c')),
+        isSemantics(isFocused: true),
+        reason: 'there is none after it',
+      );
+      await press(on);
+      expect(typing(), isTrue);
+      await press(back);
+      await press(LogicalKeyboardKey.escape);
+      expect(typing(), isTrue);
+      await press(back);
+      await press(back);
+      await press(back);
+      await press(LogicalKeyboardKey.backspace);
+      await press(LogicalKeyboardKey.space);
+      expect(_host(tester).entries, isEmpty);
+      expect(typing(), isTrue, reason: 'there is nothing else to be on');
+    });
+  }
+
+  testWidgets('a key held on a token\'s button removes that one alone',
+      (tester) async {
+    for (final key in [
+      LogicalKeyboardKey.enter,
+      LogicalKeyboardKey.space,
+      LogicalKeyboardKey.backspace,
+      LogicalKeyboardKey.delete,
+    ]) {
+      await tester.pumpWidget(_Host(key: UniqueKey()));
+      await tester.enterText(_input, 'a,b,c,');
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+      await tester.pump();
+      await tester.sendKeyDownEvent(key);
+      await tester.pump();
+      await tester.sendKeyRepeatEvent(key);
+      await tester.sendKeyRepeatEvent(key);
+      await tester.sendKeyUpEvent(key);
+      await tester.pump();
+      expect(_host(tester).entries, ['a', 'b'], reason: key.keyLabel);
+      expect(
+        tester.getSemantics(find.bySemanticsLabel('Remove b')),
+        isSemantics(isFocused: true),
+        reason: 'the one before, not the field it came from',
+      );
+    }
+  });
+
+  testWidgets('a press on a token\'s button leaves the person typing',
+      (tester) async {
+    await tester.pumpWidget(const _Host());
+    await tester.enterText(_input, 'a,b,');
+    await tester.pump();
+    await tester.tap(find.bySemanticsLabel('Remove a'));
+    await tester.pump();
+    expect(_host(tester).entries, ['b']);
+    expect(tester.widget<EditableText>(_input).focusNode.hasFocus, isTrue);
+  });
+
+  testWidgets('the arrows are the text\'s while there is some', (tester) async {
+    await tester.pumpWidget(const _Host());
+    await tester.enterText(_input, 'a,b');
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+    await tester.pump();
+    expect(tester.widget<EditableText>(_input).focusNode.hasFocus, isTrue);
+    expect(_host(tester).entries, ['a']);
+  });
+
+  testWidgets('Tab goes to the field and on, not to every token',
+      (tester) async {
+    await tester.pumpWidget(const _Host());
+    await tester.enterText(_input, 'a,b,');
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+    final next = find.descendant(
+      of: find.byKey(const Key('next')),
+      matching: find.byType(EditableText),
+    );
+    expect(tester.widget<EditableText>(next).focusNode.hasFocus, isTrue);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.shift);
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+    expect(tester.widget<EditableText>(_input).focusNode.hasFocus, isTrue);
+    // The tokens are before the field: back from it there is nothing, so on
+    // to the last again.
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.shift);
+    await tester.pump();
+    expect(tester.widget<EditableText>(next).focusNode.hasFocus, isTrue);
+  });
+
+  testWidgets('the focus is ruled round the whole token, not over its words',
+      (tester) async {
+    await tester.pumpWidget(const _Host());
+    await tester.enterText(_input, 'ada,b,');
+    await tester.pump();
+    final rules = find.descendant(
+      of: find.byType(WabTokenField),
+      matching: find.byWidgetPredicate((w) =>
+          w is Positioned &&
+          w.child is IgnorePointer &&
+          (w.child as IgnorePointer).child is DecoratedBox),
+    );
+    expect(rules, findsNothing);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+    await tester.pump();
+    final ruled = tester.getRect(find.descendant(
+      of: rules,
+      matching: find.byType(DecoratedBox),
+    ));
+    final word = tester.getRect(find.text('ada'));
+    expect(ruled.left, lessThan(word.left));
+    expect(
+      ruled.right,
+      greaterThan(tester.getRect(find.byIcon(Icons.close).first).right),
+    );
+    expect(ruled.right, lessThan(tester.getRect(find.text('b')).left));
+  });
+
+  testWidgets('a name keeps its spaces where they do not separate',
+      (tester) async {
+    await tester.pumpWidget(const _Host(
+      splitOn: WabTokenField.separatorsButSpaces,
+      keyboardType: TextInputType.name,
+    ));
+    await tester.enterText(_input, 'Ada Lovelace，盧\u3000仝, ');
+    await tester.pump();
+    expect(_host(tester).entries, ['Ada Lovelace', '盧\u3000仝']);
+    await tester.enterText(_input, 'Mary Ann,Charles Bab');
+    await tester.pump();
+    expect(_host(tester).entries, ['Ada Lovelace', '盧\u3000仝', 'Mary Ann']);
+    expect(
+      tester.widget<EditableText>(_input).controller.text,
+      'Charles Bab',
+      reason: 'the name being typed is whole',
+    );
+    expect(
+      tester.widget<EditableText>(_input).keyboardType,
+      TextInputType.name,
+    );
   });
 
   testWidgets('a token’s button removes it, and says so to a screen reader',

@@ -92,11 +92,8 @@ void main() {
     await tester.pumpWidget(_page(const WabListRow(title: Text('茶已盡'))));
     expect(
       tester.getSemantics(find.byType(WabListRow)),
-      matchesSemantics(
-        label: '茶已盡',
-        hasEnabledState: true,
-        hasSelectedState: true,
-      ),
+      // And not one that is off: there is nothing to press.
+      matchesSemantics(label: '茶已盡', hasSelectedState: true),
     );
     semantics.dispose();
   });
