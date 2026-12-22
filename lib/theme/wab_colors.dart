@@ -127,6 +127,12 @@ class WabColors extends ThemeExtension<WabColors> {
 
   bool get isDark => brightness == Brightness.dark;
 
+  /// [sealColor] as words are written in it: an error, a warning. At night the
+  /// seal's own red is too near the ground to be read at a small size, so it
+  /// is taken towards the ink; by day it is the seal's.
+  Color get sealInkColor =>
+      isDark ? Color.lerp(sealColor, textColor, .3)! : sealColor;
+
   /// What a lifted surface casts: [wabLift] for this theme's brightness —
   /// ink by day, lamplight by night. [strength] scales how dark or bright it
   /// is, [reach] how far it falls and how soft it is.

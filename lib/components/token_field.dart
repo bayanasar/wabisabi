@@ -6,6 +6,7 @@ import '../materials/rule_frame.dart';
 import '../theme/type_scale.dart';
 import '../theme/typography.dart';
 import '../theme/wab_theme.dart';
+import '../tokens/material.dart';
 import 'form.dart';
 import 'list_row.dart';
 
@@ -477,7 +478,7 @@ class _Chip extends StatelessWidget {
     final kai = WabFonts.of(context).kaiFallback;
     final error = token.tone == WabTokenTone.error;
     final marked = token.tone != WabTokenTone.plain;
-    final ink = error ? wab.paperWhite : wab.textColor;
+    final ink = error ? WAB_SEAL_TEXT : wab.textColor;
     return Container(
       padding: const EdgeInsetsDirectional.only(start: 8),
       decoration: BoxDecoration(

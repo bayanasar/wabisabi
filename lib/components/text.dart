@@ -35,7 +35,7 @@ class WabWarningText extends StatelessWidget {
   Widget build(BuildContext context) => Text(
         text,
         style: TextStyle(
-          color: WabTheme.of(context).sealColor,
+          color: WabTheme.of(context).sealInkColor,
           fontSize: WabType.label,
           fontFamilyFallback: WabFonts.of(context).kaiFallback,
         ),
@@ -165,7 +165,7 @@ class WabTextFormField extends WabWidget {
         // An error is a sentence for a person, not a code: never cut short.
         errorMaxLines: 4,
         errorStyle: TextStyle(
-          color: wab.sealColor,
+          color: wab.sealInkColor,
           fontSize: WabType.label,
           fontFamilyFallback: WabFonts.of(context).kaiFallback,
         ),

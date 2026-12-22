@@ -84,6 +84,20 @@
   named by its label, enabled or not. Before, it was a bare gesture: no
   focus, no key, and no button to assistive technology. It takes a
   `focusNode` and `autofocus`.
+- So do `WabTextButton`, `WabFloatingActionButton` (named by its button's
+  `tooltip`), `WabSwitch`, and the mark that closes a `WabNotice`, named by
+  the app's Material localizations or by `dismissLabel`. `WabSlider` is moved
+  by the arrows and says how far along it is; it takes a `label`.
+- `WabCheckbox`, `WabRadio` and `WabSwitch` are named by their `label`, and a
+  press on the label does what a press on the control does.
+- `WabSearchField` keeps its name once something is written: its hint, or a
+  `labelText` where that says more. On the Material form alone. `WabDropdown`
+  takes a `labelText`, drawn and read out.
+- Red words can be read at night. `WabColors.sealInkColor` is the seal's red
+  as words are written in it: by day the same, at night taken towards the ink,
+  4.7 to 1 or better on every ground, where the seal's own was 3.1 to 3.8.
+  Errors, warnings, 朱文 buttons and the theme's `colorScheme.error` use it.
+  Seals, badges and rules stay the seal's red.
 
 ## 0.3.1
 

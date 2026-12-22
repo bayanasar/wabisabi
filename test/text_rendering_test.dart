@@ -104,7 +104,8 @@ void main() {
         expect(style.fontSize!, lessThan(30.0));
         expect(style.decoration, isNot(TextDecoration.underline));
         expect(style.decorationStyle, isNot(TextDecorationStyle.double));
-        expect(style.color, equals(WabTheme.sealColor));
+        final wab = isDark ? WabColors.dark() : WabColors.light();
+        expect(style.color, equals(wab.sealInkColor));
         expect(style.letterSpacing, equals(3.0));
       });
     }

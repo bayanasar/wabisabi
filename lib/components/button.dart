@@ -138,7 +138,7 @@ class _WabButtonState extends State<WabButton> {
           fontFamilyFallback: WabFonts.of(context).displayFallback,
         ),
       WabMaterialKind.zhuwen => TextStyle(
-          color: wab.sealColor,
+          color: wab.sealInkColor,
           fontWeight: FontWeight.w600,
           letterSpacing: 3,
           fontFamilyFallback: WabFonts.of(context).displayFallback,

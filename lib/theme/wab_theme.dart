@@ -1,5 +1,6 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import '../tokens/material.dart';
 import '../tokens/spacing.dart';
 import 'wab_colors.dart';
 import 'type_scale.dart';
@@ -241,7 +242,8 @@ class WabTheme {
         primary: colors.accentColor,
         secondary: colors.secondaryColor,
         surface: colors.surfaceColor,
-        error: colors.sealColor,
+        error: colors.sealInkColor,
+        onError: colors.isDark ? colors.backgroundColor : WAB_SEAL_TEXT,
         onPrimary: colors.textColor,
         onSecondary: colors.textColor,
         onSurface: colors.textColor,
