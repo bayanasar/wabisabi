@@ -36,24 +36,6 @@
   showing its content avoids the placeholders for the characters that tier
   holds, not the requests: a rarer character can still show a placeholder
   and ask for Noto until the full faces arrive.
-
-### Changed
-
-- Every chain lists each face full family first, then its cuts. A line is
-  drawn in the full face alone once it is in.
-- The bundle holds the Latin cut too, 0.26 MB. The common cuts are web-only
-  assets, so Android and Linux bundles grow by that alone.
-### Fixed
-
-- `WabButton` takes keyboard focus: Tab reaches it, Enter or Space presses
-  it, and while the focus is shown it rises as under a pointer and is ruled
-  round with a double frame's outer rule. A screen reader hears a button,
-  named by its label, enabled or not. Before, it was a bare gesture: no
-  focus, no key, and no button to assistive technology. It takes a
-  `focusNode` and `autofocus`.
-
-### Added
-
 - `WabTextFormField` passes through what a sign-in form needs: `controller`,
   `focusNode`, `autofocus`, `enabled`, `readOnly`, `autofillHints` (inside an
   `AutofillGroup`, for password managers), `keyboardType`,
@@ -74,6 +56,34 @@
   rule as underline, turned to ink under a pointer or with the focus shown,
   and ruled round on focus as `WabButton` is. Keyboard and screen reader as
   `WabButton`; disabled, muted and not underlined.
+- `WabListRow`: one row of a list a person moves through and opens things
+  from: a title over an optional subtitle, a leading mark, a trailing note.
+  Selected, not yet seen, hovered and focused each look their own; Tab
+  reaches it, Enter or Space presses it.
+- `WabPanes`, `WabPane` and `WabWidth`: panels side by side under a fine
+  rule, and the three widths a layout changes at (600 and 1200). A screen
+  reader reads each panel to its end before the next.
+- `WabTokenField`: a field whose entries become tokens (addresses, tags,
+  names), with suggestions under it, a mark and a reason on a token that
+  needs the person's eye, and input methods left to finish composing.
+- `WabMultilineField` takes a `controller`, a `focusNode` and a `labelText`,
+  and grows with its text when `maxLines` is null.
+
+### Changed
+
+- Every chain lists each face full family first, then its cuts. A line is
+  drawn in the full face alone once it is in.
+- The bundle holds the Latin cut too, 0.26 MB. The common cuts are web-only
+  assets, so Android and Linux bundles grow by that alone.
+
+### Fixed
+
+- `WabButton` takes keyboard focus: Tab reaches it, Enter or Space presses
+  it, and while the focus is shown it rises as under a pointer and is ruled
+  round with a double frame's outer rule. A screen reader hears a button,
+  named by its label, enabled or not. Before, it was a bare gesture: no
+  focus, no key, and no button to assistive technology. It takes a
+  `focusNode` and `autofocus`.
 
 ## 0.3.1
 
