@@ -350,6 +350,10 @@ void main() {
         // leaves them to the browser, and chaji has no browser.
         '｡',
         '､',
+        // Two closing brackets it leaves to the browser as well, which
+        // vertext classes as neutral.
+        '〛',
+        '｣',
       ]) {
         expect(await columnsOf('山川异域天$mark地', 5), <String>[
           '山川异域',
@@ -398,6 +402,10 @@ void main() {
       // and the column gives up a cell. Without the rule the first column
       // would fill all five and end on the mark.
       expect(await columnsOf('山川异域〝甲', 5), <String>['山川异域', '〝甲']);
+
+      // Nor may the brackets those two closing ones answer.
+      expect(await columnsOf('山川异域〚甲', 5), <String>['山川异域', '〚甲']);
+      expect(await columnsOf('山川异域｢甲', 5), <String>['山川异域', '｢甲']);
     },
   );
 

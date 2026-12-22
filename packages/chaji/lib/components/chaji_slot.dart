@@ -395,10 +395,6 @@ class ChajiSlotBox {
   }
 }
 
-/// The slot kinds the page's tables are written against: its vertical
-/// punctuation, its corner punctuation and its neutral slots. A Latin word, a
-/// bichig run and a space are never a mark, whatever text they carry, and
-/// `combine` is answered before these tables are read.
 /// The slot kinds that are a run of text and never a mark, whatever text they
 /// carry: the page's `LatinWord`, `MongolianRun` and `Space`, which its
 /// `joins` and `is_joiner` rule out by name.
@@ -408,6 +404,10 @@ const Set<SlotKind> _runs = <SlotKind>{
   SlotKind.space,
 };
 
+/// The slot kinds the page's tables are written against: its vertical
+/// punctuation, its corner punctuation and its neutral slots. A Latin word, a
+/// bichig run and a space are never a mark, whatever text they carry, and
+/// `combine` is answered before these tables are read.
 const Set<SlotKind> _marks = <SlotKind>{
   SlotKind.vform,
   SlotKind.quote,
