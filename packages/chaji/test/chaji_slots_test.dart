@@ -39,6 +39,22 @@ void main() {
     ];
   }
 
+  /// Sets a text in columns of so many cells, and gives each column's text.
+  Future<List<String>> Function(String text, int cells, {bool code}) columnsFor(
+    WidgetTester tester,
+  ) => (text, cells, {code = false}) async {
+    await tester.pumpWidget(
+      framed(
+        ChajiText(text, code: code),
+        size: Size(400, const ChajiTheme().cell * cells),
+      ),
+    );
+    return tester
+        .widgetList<ChajiColumn>(find.byType(ChajiColumn))
+        .map((c) => c.boxes.map((b) => b.slot.text).join())
+        .toList();
+  };
+
   group('every slot meets the column the way the page has it', () {
     testWidgets('Han stands upright and a Latin word stays horizontal', (
       tester,
@@ -312,16 +328,7 @@ void main() {
       // owes both. vertext reports a lone `？` as `neutral`, a `:` as
       // `vform`, and neither as a mark, so a rule reading the kinds let both
       // open a column.
-      const theme = ChajiTheme();
-      Future<List<String>> columnsOf(String text, int cells) async {
-        await tester.pumpWidget(
-          framed(ChajiText(text), size: Size(400, theme.cell * cells)),
-        );
-        return tester
-            .widgetList<ChajiColumn>(find.byType(ChajiColumn))
-            .map((c) => c.boxes.map((b) => b.slot.text).join())
-            .toList();
-      }
+      final columnsOf = columnsFor(tester);
 
       // The issue's own example: five cells, and the second column must not
       // open on the question mark.
@@ -382,8 +389,8 @@ void main() {
       expect(await columnsOf('山川异域～～～～地', 5), <String>['山川异域～', '～～～地']);
       expect(await columnsOf('山川异域天～·～·地', 5), <String>['山川异域', '天～·～·', '地']);
 
-      // Nothing joins across a space: the page opens no group at one, and
-      // carrying it would put a blank at the next column's head.
+      // Nothing joins across a space: the page opens no group at one, and the
+      // browser breaks after it.
       expect(await columnsOf('山川异域 / 地', 5), <String>['山川异域 ', '/ 地']);
 
       // An opening double prime may not close a column either, as
@@ -400,16 +407,7 @@ void main() {
     // Each is two slots, and the page leaves holding them together to the
     // browser, which will not break inside either. Nothing breaks a column
     // for chaji, so the pair goes over whole.
-    const theme = ChajiTheme();
-    Future<List<String>> columnsOf(String text, int cells) async {
-      await tester.pumpWidget(
-        framed(ChajiText(text), size: Size(400, theme.cell * cells)),
-      );
-      return tester
-          .widgetList<ChajiColumn>(find.byType(ChajiColumn))
-          .map((c) => c.boxes.map((b) => b.slot.text).join())
-          .toList();
-    }
+    final columnsOf = columnsFor(tester);
 
     expect(await columnsOf('山川——地', 3), <String>['山川', '——地']);
     expect(await columnsOf('山川……地', 3), <String>['山川', '……地']);
@@ -418,6 +416,112 @@ void main() {
     // connectors: held whole it could outrun any column, so it breaks where
     // it falls and the third mark opens the next column.
     expect(await columnsOf('山川———地', 3), <String>['山川—', '——地']);
+  });
+
+  group('a space at a column\'s end', () {
+    testWidgets('hangs past it, and opens no column', (tester) async {
+      // Five characters fill the column, so the space has no room in it. On
+      // the page it hangs past the line's end; opening the next column with
+      // it would stand that column's first character half a cell down.
+      final columnsOf = columnsFor(tester);
+      expect(await columnsOf('山川异域天 地', 5), ['山川异域天 ', '地']);
+      expect(await columnsOf('山川异域天   地', 5), ['山川异域天   ', '地']);
+      // With room for it, it closes the column all the same.
+      expect(await columnsOf('山川异域 天地', 5), ['山川异域 ', '天地']);
+      // Words of bichig and Latin, which a space parts everywhere.
+      expect(await columnsOf('ᠮᠣᠩᠭᠣᠯ ᠬᠡᠯᠡ', 1), ['ᠮᠣᠩᠭᠣᠯ ', 'ᠬᠡᠯᠡ']);
+      expect(await columnsOf('山川异域天 gerel 地', 5), ['山川异域天 ', 'gerel 地']);
+    });
+
+    testWidgets('takes none of the column\'s length', (tester) async {
+      final length = const ChajiTheme().cell * 5;
+      Future<double> height(String text, {bool code = false}) async {
+        await tester.pumpWidget(
+          framed(
+            Align(
+              alignment: Alignment.topLeft,
+              child: ChajiColumn(
+                boxes: boxesOf(tester, text, code: code),
+                length: length,
+                code: code,
+              ),
+            ),
+          ),
+        );
+        return tester.getSize(find.byType(ChajiColumn)).height;
+      }
+
+      expect(await height('山川异域天   '), closeTo(length, 0.01));
+      // Between two characters it takes its half cell, as it always did, and
+      // in code it is a cell of indentation wherever it stands.
+      expect(await height('山川异域 天'), closeTo(length * 1.1, 0.01));
+      expect(await height('山川异域天 ', code: true), closeTo(length * 1.2, 0.01));
+    });
+
+    testWidgets('does not part a mark from what it belongs to', (tester) async {
+      final columnsOf = columnsFor(tester);
+      for (final spaces in [' ', '  ', '\u3000', '\t']) {
+        for (final mark in [...'）］」』】〛｣，。；：！？,.!?｡､”'.characters, '？！']) {
+          expect(await columnsOf('山川异域天$spaces$mark地', 5), [
+            '山川异域',
+            '天$spaces$mark地',
+          ], reason: '$mark opened a column');
+          expect(await columnsOf('山川异域$spaces$mark地', 5), [
+            '山川异',
+            '域$spaces$mark地',
+          ], reason: '$mark opened a column');
+        }
+        for (final mark in '（［「『【〚｢“'.characters) {
+          expect(await columnsOf('山川异域$mark$spaces天地', 5), [
+            '山川异域',
+            '$mark$spaces天地',
+          ], reason: '$mark closed a column');
+        }
+      }
+      // The blank an exercise leaves to be filled in, between its brackets.
+      expect(await columnsOf('山川是（    ）。天', 6), ['山川是', '（    ）。天']);
+      // The bound on what goes over is a box and four marks; the spaces
+      // between them are neither.
+      expect(await columnsOf('山川天 ） 」 。地', 6), ['山川', '天 ） 」 。', '地']);
+    });
+
+    testWidgets('parts them where nothing better can be done', (tester) async {
+      // A blank longer than the column, and a column that would be left
+      // empty: what follows the space begins the next column, rather than
+      // being drawn as far past this one's end as the space is long.
+      final columnsOf = columnsFor(tester);
+      expect(await columnsOf('山（            ）。天', 5), [
+        '山（            ',
+        '）。天',
+      ]);
+      expect(await columnsOf('（          天地', 5), ['（          ', '天地']);
+      expect(await columnsOf('天 ）。地', 2), ['天 ', '）。', '地']);
+    });
+
+    testWidgets('holds both sides together when it is a no-break space', (
+      tester,
+    ) async {
+      final columnsOf = columnsFor(tester);
+      for (final space in ['\u00a0', '\u2007', '\u202f']) {
+        expect(await columnsOf('山川异域$space天地', 5), ['山川异', '域$space天地']);
+        expect(await columnsOf('山川异域天$space地', 5), ['山川异域', '天$space地']);
+        // No column holds the three, and they stay together: it is no place
+        // to break even when there is no other.
+        expect(await columnsOf('天$space地', 1), ['天$space地']);
+      }
+    });
+
+    testWidgets('is indentation in code, and stays a cell of it', (
+      tester,
+    ) async {
+      final columnsOf = columnsFor(tester);
+      expect(await columnsOf('山川异域天 地', 5, code: true), ['山川异域天', ' 地']);
+      expect(await columnsOf('山川异域 。地', 5, code: true), ['山川异域', ' 。地']);
+      expect(await columnsOf('山川异（ 域', 5, code: true), ['山川异（ ', '域']);
+      // It counts toward the bound on what goes over, like any slot there,
+      // and is no place to break when the bound is reached.
+      expect(await columnsOf('山 。。。。。地', 5, code: true), ['山', ' 。。。。。', '地']);
+    });
   });
 
   testWidgets(

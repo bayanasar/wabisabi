@@ -72,26 +72,30 @@ class ChajiText extends StatefulWidget {
   /// default.
   final Widget Function(BuildContext context, String text)? horizontalBuilder;
 
-  /// How many slots a no-break group may drag into the next column. The
-  /// page's own group is a box and the one mark on each side of it, up to
-  /// four marks; past that, holding the group together would empty a column.
+  /// How many slots a no-break group may drag into the next column, the
+  /// spaces between them not counted. The page's own group is a box and the
+  /// one mark on each side of it, up to four marks; past that, holding the
+  /// group together would empty a column.
   static const int _groupLimit = 4;
 
   /// Breaks one of vertext's columns into the columns that fit [length].
   ///
   /// vertext breaks a column where the author did, and nowhere else: what
-  /// fits a window is the host's to decide, and this is that decision. Two
+  /// fits a window is the host's to decide, and this is that decision. Three
   /// rules hold it:
   ///
   /// * a slot is never cut — a bichig run turns as one, and one longer than
   ///   the whole column overruns rather than being divided;
   /// * a mark that holds to its neighbour goes where the neighbour goes
   ///   (CLReq 6.1.1), so a column neither ends on an opening bracket nor
-  ///   begins with a pause mark or a closing one.
+  ///   begins with a pause mark or a closing one;
+  /// * a column of prose never breaks before a space, which closes the column
+  ///   instead. In [code] a space is indentation, a slot like any other.
   static List<List<ChajiSlotBox>> _pack(
     List<ChajiSlotBox> boxes,
-    double length,
-  ) {
+    double length, {
+    required bool code,
+  }) {
     final columns = <List<ChajiSlotBox>>[];
     var run = <ChajiSlotBox>[];
     var filled = 0.0;
@@ -100,53 +104,17 @@ class ChajiText extends StatefulWidget {
     // connector alone and half a dash beside another.
     for (var at = 0; at < boxes.length; at++) {
       final box = boxes[at];
-      if (run.isNotEmpty && filled + box.extent > length) {
-        // The mark that may not open a column takes the slot before it down
-        // with it — and if that slot is itself such a mark, the one before
-        // that, until something that can open a column is at the head. Then
-        // a mark that may not close a column goes over too. The page bounds
-        // its no-break group at a box and four marks, and so does this.
-        var hold = 0;
-        while (ChajiSlotBox.holdsToWhatCameBefore(boxes, at - hold) &&
-            hold < run.length &&
-            hold < _groupLimit) {
-          hold++;
-        }
-        while (hold < run.length &&
-            hold < _groupLimit &&
-            ChajiSlotBox.holdsToWhatComesAfter(boxes, at - 1 - hold)) {
-          hold++;
-        }
-        // Read by index: a column of marks longer than the bound asks this
-        // of every slot after it, and copying the run each time would make
-        // setting one quadratic. The lists are cut once, if it breaks.
-        var group = box.extent;
-        for (var i = 0; i < hold; i++) {
-          group += run[run.length - 1 - i].extent;
-        }
-        // The break is taken when what stays behind is still a column and
-        // what goes over may open one. Nothing moving (a run simply longer
-        // than what is left) always breaks: the run begins the next column,
-        // and overruns it if it is longer than a whole one.
-        //
-        // Otherwise a group that would empty this column, that no column
-        // could hold, or that the bound cut in the middle — leaving a mark
-        // that may not open a column at its head, or one that may not close
-        // a column at the foot of what stays — is set where it falls and
-        // overruns the column's end. Breaking there would leave an empty
-        // column, or one ending or opening on the very mark the rule is
-        // about.
-        final breaks =
-            hold < run.length &&
-            (hold == 0 ||
-                (group <= length &&
-                    !ChajiSlotBox.holdsToWhatCameBefore(boxes, at - hold) &&
-                    !ChajiSlotBox.holdsToWhatComesAfter(boxes, at - hold - 1)));
-        if (breaks) {
-          final carried = run.sublist(run.length - hold);
-          columns.add(run.sublist(0, run.length - hold));
+      // A space asks for no room: where the column has none left it hangs
+      // past the end, as on the page, and the slot after it finds the column
+      // full.
+      final hangs = !code && box.slot.kind == SlotKind.space;
+      if (run.isNotEmpty && !hangs && filled + box.extent > length) {
+        final over = _goesOver(boxes, at, run.length, length, code: code);
+        if (over != null) {
+          final carried = run.sublist(run.length - over);
+          columns.add(run.sublist(0, run.length - over));
           run = carried;
-          filled = group - box.extent;
+          filled = carried.fold(0, (sum, box) => sum + box.extent);
         }
       }
       run.add(box);
@@ -154,6 +122,56 @@ class ChajiText extends StatefulWidget {
     }
     columns.add(run);
     return columns;
+  }
+
+  /// How many of the [behind] slots in the column go into the next one with
+  /// the slot at [at], for which it has no room. Null when it is set where it
+  /// falls and overruns the column's end.
+  ///
+  /// Mostly none: the slot begins the next column, and overruns that one if
+  /// it is longer than a whole column. But a mark that may not open a column
+  /// takes the slot before it along, and so does whatever stands after a mark
+  /// that may not close one, back to the nearest place where a column may end
+  /// and another begin. The page bounds its no-break group at a box and four
+  /// marks, and so does this.
+  ///
+  /// A group past that bound, one that would empty this column, or one that
+  /// no column could hold does not go over. A break inside it would leave a
+  /// column ending or opening on the very mark the rule is about, so it
+  /// overruns — unless there is a space in it. Then the column breaks after
+  /// the space, as the page does. A space is as long as the author made it,
+  /// and what follows a blank left to be filled in, `（    ）`, would
+  /// otherwise be drawn that far past the column's end.
+  ///
+  /// Read by index: a column of marks longer than the bound asks this of
+  /// every slot after it, and copying the run each time would make setting
+  /// one quadratic.
+  static int? _goesOver(
+    List<ChajiSlotBox> boxes,
+    int at,
+    int behind,
+    double length, {
+    required bool code,
+  }) {
+    var over = 0;
+    var marks = 0;
+    var group = boxes[at].extent;
+    int? afterSpace;
+    while (ChajiSlotBox.holdsToWhatCameBefore(boxes, at - over, code: code) ||
+        ChajiSlotBox.holdsToWhatComesAfter(boxes, at - over - 1, code: code)) {
+      final box = boxes[at - over - 1];
+      if (code || box.slot.kind != SlotKind.space) {
+        marks++;
+      } else if (!box.isNoBreakSpace) {
+        afterSpace ??= over;
+      }
+      over++;
+      group += box.extent;
+      if (over == behind || marks > _groupLimit || group > length) {
+        return afterSpace;
+      }
+    }
+    return over;
   }
 
   @override
@@ -262,7 +280,7 @@ class _ChajiTextState extends State<ChajiText> {
 
         final columns = <Widget>[];
         for (final boxes in _boxes) {
-          for (final run in ChajiText._pack(boxes, length)) {
+          for (final run in ChajiText._pack(boxes, length, code: code)) {
             columns.add(
               ChajiColumn(
                 boxes: run,

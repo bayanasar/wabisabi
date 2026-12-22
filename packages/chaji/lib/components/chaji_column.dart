@@ -41,7 +41,17 @@ class ChajiColumn extends StatelessWidget {
   double get _across =>
       boxes.fold<double>(0, (widest, box) => math.max(widest, box.across));
 
-  double get _filled => boxes.fold<double>(0, (sum, box) => sum + box.extent);
+  /// How far the slots run. A space at the end of a column of prose hangs
+  /// past it and takes none of its length, as on the page.
+  double get _filled {
+    var end = boxes.length;
+    while (!code &&
+        end > 0 &&
+        boxes[end - 1].placement == ChajiPlacement.blank) {
+      end--;
+    }
+    return boxes.take(end).fold<double>(0, (sum, box) => sum + box.extent);
+  }
 
   @override
   Widget build(BuildContext context) {

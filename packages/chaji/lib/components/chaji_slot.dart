@@ -66,6 +66,11 @@ class ChajiSlotBox {
   /// with the Han above it.
   final double crossShift;
 
+  /// Whether this is a no-break space, the author's word that no column
+  /// breaks on either side of it.
+  bool get isNoBreakSpace =>
+      slot.kind == SlotKind.space && _noBreakSpaces.contains(slot.text);
+
   /// Releases the measurement. A [TextPainter] holds a paragraph built in the
   /// engine, and Flutter asks whoever holds one to let it go rather than wait
   /// for a finalizer; the box is the holder. A box is not used again after
@@ -257,8 +262,21 @@ class ChajiSlotBox {
   ///
   /// chaji carries the previous slot over with the mark rather than wrapping
   /// the two in a group, which comes to the same place.
-  static bool holdsToWhatCameBefore(List<ChajiSlotBox> boxes, int index) {
+  ///
+  /// A space in prose holds as well, whatever came before it: it closes that
+  /// column rather than open the next, as on the page. So a mark with a space
+  /// before it still finds the character it belongs to, on the far side of
+  /// the space. That is more than the page does, where Chrome breaks between
+  /// the two and lets the mark open the line; CLReq makes no exception for a
+  /// space, and UAX #14 holds these marks "even after spaces" (LB13). In
+  /// [code] a space is indentation, and a column may open on it.
+  static bool holdsToWhatCameBefore(
+    List<ChajiSlotBox> boxes,
+    int index, {
+    bool code = false,
+  }) {
     final box = boxes[index];
+    if (!code && box.slot.kind == SlotKind.space) return true;
     // In the page's order: a connector first, whatever slot carries it — the
     // katakana middle dot is an upright slot and still joins — then the pair
     // in one cell, then the tables, which are written against the marks.
@@ -286,8 +304,24 @@ class ChajiSlotBox {
   /// Whether the box at [index] may not close a column (CLReq 6.1.1): an
   /// opening bracket or quotation mark, which belongs with what follows it.
   /// The page's `may_not_end_a_line`, by the slot's text.
-  static bool holdsToWhatComesAfter(List<ChajiSlotBox> boxes, int index) {
-    final box = boxes[index];
+  ///
+  /// In prose a space after such a mark does not free it: the column would
+  /// still end on the mark, with a blank below it. That is more than the page
+  /// does, too, and is UAX #14's LB14, "even after spaces". A no-break space
+  /// holds to what follows it, whatever that is (LB12).
+  static bool holdsToWhatComesAfter(
+    List<ChajiSlotBox> boxes,
+    int index, {
+    bool code = false,
+  }) {
+    var at = index;
+    if (!code) {
+      if (boxes[at].isNoBreakSpace) return true;
+      while (at > 0 && boxes[at].slot.kind == SlotKind.space) {
+        at--;
+      }
+    }
+    final box = boxes[at];
     if (!_marks.contains(box.slot.kind)) return false;
     return _mayNotEndALine.contains(box.slot.text);
   }
@@ -299,9 +333,8 @@ class ChajiSlotBox {
   static bool _joins(List<ChajiSlotBox> boxes, int index) {
     if (_runs.contains(boxes[index].slot.kind)) return false;
     // Nothing joins across a space. The page's `keep_together` declines to
-    // open a group at a space, so a connector after one is left to the
-    // browser; here it would carry the space itself onto the next column's
-    // head and open that column with a blank.
+    // open a group at a space, and the browser breaks after one: a connector
+    // set off by spaces, `甲 / 乙`, belongs to neither side.
     if (index > 0 && boxes[index - 1].slot.kind == SlotKind.space) return false;
     final text = boxes[index].slot.text;
     final afterOne = index > 0 && _isJoiner(boxes[index - 1]);
@@ -416,6 +449,12 @@ const Set<String> _mayNotEndALine = <String>{
   // As above, for the marks these two open.
   '〚', '｢',
 };
+
+/// The spaces of UAX #14's class GL, which break on neither side (LB12): the
+/// no-break space, the figure space and the narrow no-break space. The last
+/// is a slot of its own only outside a bichig word; inside one it is the
+/// joint of a case ending, and vertext keeps it in the run.
+const Set<String> _noBreakSpaces = <String>{'\u00A0', '\u2007', '\u202F'};
 
 /// The connector marks, interpuncts and solidi of `is_joiner`, none of which
 /// may begin a line.

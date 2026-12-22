@@ -39,7 +39,8 @@ binding's README for what each platform needs and where each has been run.
 | How long a column is, where it breaks, how wide the gutter is | chaji, from `ChajiTheme` and the space it is given |
 | The ink, the paper, the faces for Han and Latin | wabisabi |
 
-Two rules chaji holds to, because breaking either ruins a document quietly:
+The rules chaji holds to, because breaking any of them ruins a document
+quietly:
 
 - **Nothing is substituted.** No vertical presentation form (U+FE10–U+FE4F)
   is ever drawn in place of a character the author typed. What a reader copies
@@ -60,6 +61,13 @@ Two rules chaji holds to, because breaking either ruins a document quietly:
   hold `〘〙`, `〖〗`, `｟｠` and `「」` but not `〚〛` or `｢｣`, which are the
   same marks in another shape; chaji holds those two as well rather than let
   a column open on a bracket, and says so in the source.
+- **No column of prose breaks before a space.** The space closes the column
+  instead, hanging past its end and taking none of its length, as on the
+  page. Nor does it part a mark from what the mark belongs to: a `。` with a
+  space before it may not open a column, and a `（` with a space after it may
+  not close one. There chaji holds more than the page, where the browser
+  breaks after the space. A no-break space keeps both its neighbours. In code
+  a space is indentation, a cell like any other.
 
 A column is painted, so nothing inside it reaches a screen reader on its own:
 `ChajiText` gives the whole passage once as its semantic label, as the author
@@ -117,7 +125,8 @@ own measurement of the stem shift.
 - **A no-break group longer than a box and four marks.** The page bounds its
   group there too. Past that bound, and whenever a group is longer than a
   whole column or would take every slot in one with it, the group overruns
-  the column's end rather than being broken or left to empty a column.
+  the column's end rather than being broken or left to empty a column —
+  unless there is a space in it, and then the column breaks after the space.
 
 - **A column holding a run longer than itself is longer than its
   neighbours.** vertext's page accepts the same overrun rather than cutting a
