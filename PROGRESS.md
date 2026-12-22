@@ -1,7 +1,7 @@
 # PROGRESS — wabisabi
 
 <!-- progress -->
-updated: 2026-12-05
+updated: 2026-12-22
 owner: bayanasar
 stage: 0.3.1 — Chinese is drawn in 全字庫正楷體, every hanzi it has in the BMP, with 文楷 behind it; below a Simplified scope the components keep to 文楷; packages/chaji sets text in vertical columns, read-only, as an optional package of its own (vertext #67)
 <!-- /progress -->
@@ -114,7 +114,7 @@ matters is enforced by scripts in `tool/`, not by prose.
   whole with its stem brought onto the column's centre. The column's
   proportions are CLReq's and MLReq's, as ratios of the cell: the gap half a
   cell, Latin at 14/18 and bichig at 15/18, a word space half a cell, the
-  stem shift 0.19 em. `flutter test` in the package: 24 tests on the kit's
+  stem shift 0.19 em. `flutter test` in the package: 31 tests on the kit's
   own faces and the bundled Noto Sans Mongolian, loaded from disk because the
   harness draws a blank face otherwise. The joining test renders the same run
   twice, once with `init`/`medi`/`fina` off, and requires the two to differ —
@@ -125,16 +125,20 @@ matters is enforced by scripts in `tool/`, not by prose.
   pause mark nor closes on an opening bracket (CLReq 6.1.1), that every mark
   the page's own `may_not_start_a_line` and `joins` tables name is held off a
   column's head — the lone `？`, the half-width marks, the double primes, the
-  connectors — along with the three the page leaves to the browser and chaji
-  has no browser for: the half-width stop and comma, and a dash or an
-  ellipsis, two slots each, which goes over whole; that nothing joins across
-  a space; that a turned mark narrower than its cell is centred in it, that the
-  slots are measured once and released when the text or the theme changes,
-  that the
-  progression places the columns both ways, and that text vertext calls
-  horizontal is drawn horizontally. `tool/check_house_rules.dart` now reads
-  packages/ too: 66 files, and a planted `Colors.black` and literal font size
-  in the package are caught.
+  connectors — along with those the page leaves to the browser and chaji has
+  no browser for: the half-width stop and comma, the brackets `〚〛` and `｢｣`,
+  and a dash or an ellipsis, two slots each, which goes over whole; that
+  nothing joins across a space; that a column of prose never breaks before a
+  space, which hangs past the column's end instead, nor between a mark and its
+  character where a space stands between them, nor beside a no-break space,
+  while in code a space stays a cell of indentation; that a turned mark
+  narrower than its cell is centred in it, that vertext is asked once for a
+  passage and again only when its text, its mode or its progression changes,
+  that the slots are measured once and released when the text or the theme
+  changes, that the progression places the columns both ways, and that text
+  vertext calls horizontal is drawn horizontally.
+  `tool/check_house_rules.dart` now reads packages/ too: 66 files, and a
+  planted `Colors.black` and literal font size in the package are caught.
 
   Looked at, not only measured: the example built for Linux desktop and run
   on this machine draws 千字文 in columns with the bichig line beside it, and
@@ -154,9 +158,19 @@ matters is enforced by scripts in `tool/`, not by prose.
   the NDK is ~2.2GB on top of the SDK, and what the native library needs is
   in vertext's own gate (vertext #171). Nobody has looked at it on a real
   phone, on the web, or in the dark theme.
-- chaji's pin on vertext is a commit on the public mirror, not a release.
-  There is no vertext tag with the Dart binding's mobile targets in it yet;
-  when one is cut the pin moves to it.
+- chaji's pin on vertext is a commit on the public mirror, not a release, and
+  one from before the Dart binding's mobile targets. They are not on vertext's
+  main yet; when they are the pin moves to that commit, and to a tag when one
+  is cut. The slots will be the same: vertext's core and FFI have not changed
+  since the pin. The page's own rules have, and chaji keeps a copy of them:
+  its tables now name `〚〛`, `｢｣`, `｡`, `､` and `･`, the last of which chaji
+  does not hold, and a group takes up to eight marks after its box, a run of
+  connectors among them, where chaji takes four and only the first of a run.
+  Moving the pin means reading those again.
+- A Mongolian comma, full stop or colon in a slot of its own, `ᠮᠣᠩᠭᠣᠯ ᠃` or
+  `天᠃`, may still open a column, which MLReq 6.1.1 forbids. vertext's page
+  lets it open a line too: the tables both read name no Mongolian mark. One
+  written against its word is part of the run and never parts from it.
 - No caret and no selection in a column — reading only. Editing wants
   vertext's source map, which does not cross the FFI wire yet.
 - 0.3.1 is not tagged — it waits for Bayanasar's explicit yes on its release
@@ -198,6 +212,11 @@ matters is enforced by scripts in `tool/`, not by prose.
   column. 文楷 behind it does carry the forms. The pause and quotation marks
   still take the face's form, which is where their regional placement comes
   from: a Taiwan face centres a 、 in its frame, a Mainland face corners it.
+- 2026-12-22 In prose a mark holds to its character across a space, where
+  vertext's page lets a line break after the space and leaves `。` at the next
+  line's head or `（` at this one's foot — CLReq 6.1.1 makes no exception for a
+  space, and UAX #14 holds both "even after spaces" (LB13, LB14). Only a group
+  too long to go over breaks at the space, as the page does.
 - 2026-09-12 Contract lives in `tool/` scripts run in CI — because the previous
   prose rules drifted from the code unnoticed.
 - 2026-09-13 `WabType.gloss` (11.93) is the reading floor; `annotation` and
