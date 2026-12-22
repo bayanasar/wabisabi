@@ -5,6 +5,7 @@ import '../theme/typography.dart';
 import '../theme/wab_theme.dart';
 import '../tokens/material.dart';
 import '../theme/type_scale.dart';
+import 'press.dart';
 
 /// A quiet notice/toast specimen using paper + ink rather than a filled modern
 /// alert card.
@@ -15,12 +16,17 @@ class WabNotice extends StatelessWidget {
     this.message,
     this.dotColor,
     this.onDismiss,
+    this.dismissLabel,
   });
 
   final String title;
   final String? message;
   final Color? dotColor;
   final VoidCallback? onDismiss;
+
+  /// What a screen reader calls the mark that closes it. When null, what the
+  /// app's Material localizations call a close button.
+  final String? dismissLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -76,8 +82,13 @@ class WabNotice extends StatelessWidget {
                 ),
               ),
               if (onDismiss != null)
-                GestureDetector(
-                  onTap: onDismiss,
+                WabPress(
+                  onPressed: onDismiss,
+                  label: dismissLabel ??
+                      Localizations.of<MaterialLocalizations>(
+                        context,
+                        MaterialLocalizations,
+                      )?.closeButtonTooltip,
                   child: Icon(Icons.close, size: 12, color: wab.mutedColor),
                 ),
             ],

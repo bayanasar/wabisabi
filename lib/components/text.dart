@@ -280,6 +280,8 @@ class _WabNumberFormFieldState extends State<WabNumberFormField> {
   }
 }
 
+/// A field to search with, named to a screen reader by its hint, or by
+/// [labelText] where that says more.
 class WabSearchField extends WabWidget {
   const WabSearchField({
     super.key,
@@ -287,12 +289,17 @@ class WabSearchField extends WabWidget {
     this.onSubmitted,
     this.controller,
     this.hintText = 'Search',
+    this.labelText,
   });
 
   final ValueChanged<String>? onChanged;
   final ValueChanged<String>? onSubmitted;
   final TextEditingController? controller;
   final String hintText;
+
+  /// Its name to a screen reader, not drawn, on the Material form. When null,
+  /// it is [hintText], which is gone from the field once something is written.
+  final String? labelText;
 
   @override
   CupertinoSearchTextField createCupertinoWidget(BuildContext context) {
@@ -313,20 +320,35 @@ class WabSearchField extends WabWidget {
   @override
   Widget createMaterialWidget(BuildContext context) {
     final wab = WabTheme.of(context);
-    return TextField(
-      controller: controller,
-      onChanged: onChanged,
-      onSubmitted: onSubmitted,
-      style: TextStyle(color: wab.textColor),
-      cursorColor: wab.textColor,
-      decoration: wabInputDecoration(
-        context,
-        hintText: hintText,
-        prefixIcon: Icon(Icons.search, color: wab.textColor),
-        kind: WabRuleKind.thin,
-      ).copyWith(
-        contentPadding:
-            const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+    return MergeSemantics(
+      child: Semantics(
+        label: labelText ?? hintText,
+        child: TextField(
+          controller: controller,
+          onChanged: onChanged,
+          onSubmitted: onSubmitted,
+          style: TextStyle(color: wab.textColor),
+          cursorColor: wab.textColor,
+          decoration: wabInputDecoration(
+            context,
+            prefixIcon: Icon(Icons.search, color: wab.textColor),
+            kind: WabRuleKind.thin,
+          ).copyWith(
+            // Not said twice while it is there.
+            hint: ExcludeSemantics(
+              child: Text(
+                hintText,
+                // As the field would have drawn it.
+                style: Theme.of(context)
+                    .textTheme
+                    .bodyLarge
+                    ?.copyWith(color: wab.mutedColor),
+              ),
+            ),
+            contentPadding:
+                const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          ),
+        ),
       ),
     );
   }

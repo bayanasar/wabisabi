@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../materials/rule_frame.dart';
 import '../theme/typography.dart';
 import '../theme/wab_colors.dart';
 import '../theme/wab_theme.dart';
 import '../tokens/spacing.dart';
+import 'press.dart';
 
 OutlineInputBorder _wabRuleBorder(
   WabColors wab,
@@ -100,6 +102,39 @@ class WabMultilineField extends StatelessWidget {
   }
 }
 
+/// [control] with its [label]: one thing to a screen reader, named by the
+/// label, and a press on either does the same.
+Widget _labelled(
+  BuildContext context, {
+  required Widget control,
+  required String? label,
+  required VoidCallback? onPressed,
+  double gap = 0,
+}) {
+  final row = Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      control,
+      if (label != null)
+        // The control is what a screen reader and the keys press.
+        GestureDetector(
+          excludeFromSemantics: true,
+          behavior: HitTestBehavior.opaque,
+          onTap: onPressed,
+          child: Padding(
+            padding: EdgeInsets.only(left: gap),
+            child: Text(
+              label,
+              style: TextStyle(color: WabTheme.of(context).textColor),
+            ),
+          ),
+        ),
+    ],
+  );
+  return label == null ? row : MergeSemantics(child: row);
+}
+
+/// A box to tick. A press on its [label] ticks it too.
 class WabCheckbox extends StatelessWidget {
   const WabCheckbox({
     super.key,
@@ -115,25 +150,25 @@ class WabCheckbox extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final wab = WabTheme.of(context);
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Checkbox(
-          value: value,
-          onChanged: onChanged,
-          activeColor: wab.textColor,
-          checkColor: wab.paperWhite,
-          visualDensity: VisualDensity.compact,
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(.8)),
-          side: BorderSide(color: wab.textColor, width: 1.8),
-        ),
-        if (label != null) Text(label!, style: TextStyle(color: wab.textColor)),
-      ],
+    return _labelled(
+      context,
+      label: label,
+      onPressed: onChanged == null ? null : () => onChanged!(!value),
+      control: Checkbox(
+        value: value,
+        onChanged: onChanged,
+        activeColor: wab.textColor,
+        checkColor: wab.paperWhite,
+        visualDensity: VisualDensity.compact,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(.8)),
+        side: BorderSide(color: wab.textColor, width: 1.8),
+      ),
     );
   }
 }
 
+/// One of several, of which one is chosen. A press on its [label] chooses it
+/// too.
 class WabRadio<T> extends StatelessWidget {
   const WabRadio({
     super.key,
@@ -151,25 +186,27 @@ class WabRadio<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final wab = WabTheme.of(context);
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        // Each control is its own group of one, which is what the old
-        // per-radio groupValue/onChanged pair meant. Selection is still
-        // value == groupValue, so the public API is unchanged.
-        RadioGroup<T>(
-          groupValue: groupValue,
-          onChanged: onChanged ?? (_) {},
-          child: Radio<T>(
-            value: value,
-            enabled: onChanged != null,
-            activeColor: wab.textColor,
-            visualDensity: VisualDensity.compact,
-            side: BorderSide(color: wab.textColor, width: 1.8),
-          ),
+    return _labelled(
+      context,
+      label: label,
+      // As a press on the button itself: nothing when it is chosen already.
+      onPressed: onChanged == null || value == groupValue
+          ? null
+          : () => onChanged!(value),
+      // Each control is its own group of one, which is what the old
+      // per-radio groupValue/onChanged pair meant. Selection is still
+      // value == groupValue, so the public API is unchanged.
+      control: RadioGroup<T>(
+        groupValue: groupValue,
+        onChanged: onChanged ?? (_) {},
+        child: Radio<T>(
+          value: value,
+          enabled: onChanged != null,
+          activeColor: wab.textColor,
+          visualDensity: VisualDensity.compact,
+          side: BorderSide(color: wab.textColor, width: 1.8),
         ),
-        if (label != null) Text(label!, style: TextStyle(color: wab.textColor)),
-      ],
+      ),
     );
   }
 }
@@ -180,7 +217,11 @@ const double _kTrackInset = 9.0;
 
 /// Horizontal switch using a rotated 古籍魚尾 / black-corner marker rather than
 /// a modern pill thumb. The marker moves between the two ends of a fine rule.
-class WabSwitch extends StatelessWidget {
+///
+/// Tab reaches it, Enter or Space turns it, and the focus is ruled round as on
+/// a button. A screen reader hears a switch, on or off, by its [label]; a
+/// press on the label turns it too.
+class WabSwitch extends StatefulWidget {
   const WabSwitch({
     super.key,
     required this.value,
@@ -193,87 +234,177 @@ class WabSwitch extends StatelessWidget {
   final String? label;
 
   @override
+  State<WabSwitch> createState() => _WabSwitchState();
+}
+
+class _WabSwitchState extends State<WabSwitch> {
+  bool _focusShown = false;
+
+  @override
   Widget build(BuildContext context) {
     final wab = WabTheme.of(context);
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: onChanged == null ? null : () => onChanged!(!value),
-          child: SizedBox(
-            width: 58,
-            height: 25,
-            child: CustomPaint(
-              painter: _FishTailTrackPainter(
-                value: value ? 1.0 : 0.0,
-                enabled: onChanged != null,
-                binary: true,
-                ink: wab.textColor,
-                line: wab.lineColor,
+    final enabled = widget.onChanged != null;
+    final turn = enabled ? () => widget.onChanged!(!widget.value) : null;
+    return _labelled(
+      context,
+      label: widget.label,
+      gap: 5,
+      onPressed: turn,
+      control: Semantics(
+        container: true,
+        toggled: widget.value,
+        enabled: enabled,
+        child: FocusableActionDetector(
+          enabled: enabled,
+          mouseCursor:
+              enabled ? SystemMouseCursors.click : SystemMouseCursors.basic,
+          onShowFocusHighlight: (v) {
+            if (_focusShown != v) setState(() => _focusShown = v);
+          },
+          actions: wabPressActions(turn),
+          child: wabFocusRing(
+            wab,
+            shown: _focusShown && enabled,
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: turn,
+              child: SizedBox(
+                width: 58,
+                height: 25,
+                child: CustomPaint(
+                  painter: _FishTailTrackPainter(
+                    value: widget.value ? 1.0 : 0.0,
+                    enabled: enabled,
+                    binary: true,
+                    ink: wab.textColor,
+                    line: wab.lineColor,
+                  ),
+                ),
               ),
             ),
           ),
         ),
-        if (label != null) ...[
-          const SizedBox(width: 5),
-          Text(label!, style: TextStyle(color: wab.textColor)),
-        ],
-      ],
+      ),
     );
   }
 }
 
+/// Of a slider's whole way, what one press of an arrow moves it.
+const double _kSliderStep = .05;
+
+class _MoveIntent extends Intent {
+  const _MoveIntent(this.steps);
+  final int steps;
+}
+
 /// Slider/progress language derived from a horizontalized book-page 魚尾.
-class WabSlider extends StatelessWidget {
+///
+/// Tab reaches it and the arrows move it, a twentieth of the way at a time. A
+/// screen reader hears a slider by its [label], which is not drawn, and how
+/// far along it is.
+class WabSlider extends StatefulWidget {
   const WabSlider({
     super.key,
     required this.value,
     required this.onChanged,
     this.min = 0,
     this.max = 1,
+    this.label,
   });
 
   final double value;
   final ValueChanged<double>? onChanged;
   final double min;
   final double max;
+  final String? label;
 
-  double _fromDx(double dx, double width) {
+  @override
+  State<WabSlider> createState() => _WabSliderState();
+}
+
+class _WabSliderState extends State<WabSlider> {
+  bool _focusShown = false;
+
+  double get _span => widget.max - widget.min;
+
+  /// How far along it is, from 0 to 1.
+  double get _along => _span == 0
+      ? 0
+      : ((widget.value - widget.min) / _span).clamp(0.0, 1.0).toDouble();
+
+  double _moved(int steps) =>
+      (_along + steps * _kSliderStep).clamp(0.0, 1.0).toDouble();
+
+  void _to(double along) => widget.onChanged?.call(widget.min + _span * along);
+
+  void _toDx(double dx, double width) {
     final span = width - _kTrackInset * 2;
-    if (span <= 0) return min;
-    final t = ((dx - _kTrackInset) / span).clamp(0.0, 1.0).toDouble();
-    return min + (max - min) * t;
+    _to(span <= 0 ? 0 : ((dx - _kTrackInset) / span).clamp(0.0, 1.0));
   }
+
+  static String _said(double along) => '${(along * 100).round()}%';
 
   @override
   Widget build(BuildContext context) {
     final wab = WabTheme.of(context);
-    final t = max == min
-        ? 0.0
-        : ((value - min) / (max - min)).clamp(0.0, 1.0).toDouble();
-    return SizedBox(
-      height: 27,
-      child: LayoutBuilder(
-        builder: (context, constraints) => GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTapDown: onChanged == null
-              ? null
-              : (d) =>
-                  onChanged!(_fromDx(d.localPosition.dx, constraints.maxWidth)),
-          onHorizontalDragUpdate: onChanged == null
-              ? null
-              : (d) =>
-                  onChanged!(_fromDx(d.localPosition.dx, constraints.maxWidth)),
-          child: CustomPaint(
-            painter: _FishTailTrackPainter(
-              value: t,
-              enabled: onChanged != null,
-              binary: false,
-              ink: wab.textColor,
-              line: wab.lineColor,
+    final enabled = widget.onChanged != null;
+    return Semantics(
+      container: true,
+      slider: true,
+      enabled: enabled,
+      label: widget.label,
+      value: _said(_along),
+      increasedValue: _said(_moved(1)),
+      decreasedValue: _said(_moved(-1)),
+      onIncrease: enabled ? () => _to(_moved(1)) : null,
+      onDecrease: enabled ? () => _to(_moved(-1)) : null,
+      child: FocusableActionDetector(
+        enabled: enabled,
+        onShowFocusHighlight: (v) {
+          if (_focusShown != v) setState(() => _focusShown = v);
+        },
+        // The track runs from left to right in every script.
+        shortcuts: const {
+          SingleActivator(LogicalKeyboardKey.arrowRight): _MoveIntent(1),
+          SingleActivator(LogicalKeyboardKey.arrowUp): _MoveIntent(1),
+          SingleActivator(LogicalKeyboardKey.arrowLeft): _MoveIntent(-1),
+          SingleActivator(LogicalKeyboardKey.arrowDown): _MoveIntent(-1),
+        },
+        actions: {
+          _MoveIntent: CallbackAction<_MoveIntent>(
+            onInvoke: (move) {
+              _to(_moved(move.steps));
+              return null;
+            },
+          ),
+        },
+        child: wabFocusRing(
+          wab,
+          shown: _focusShown && enabled,
+          child: SizedBox(
+            height: 27,
+            child: LayoutBuilder(
+              builder: (context, constraints) => GestureDetector(
+                excludeFromSemantics: true,
+                behavior: HitTestBehavior.opaque,
+                onTapDown: enabled
+                    ? (d) => _toDx(d.localPosition.dx, constraints.maxWidth)
+                    : null,
+                onHorizontalDragUpdate: enabled
+                    ? (d) => _toDx(d.localPosition.dx, constraints.maxWidth)
+                    : null,
+                child: CustomPaint(
+                  painter: _FishTailTrackPainter(
+                    value: _along,
+                    enabled: enabled,
+                    binary: false,
+                    ink: wab.textColor,
+                    line: wab.lineColor,
+                  ),
+                  child: const SizedBox.expand(),
+                ),
+              ),
             ),
-            child: const SizedBox.expand(),
           ),
         ),
       ),
@@ -355,6 +486,8 @@ class _FishTailTrackPainter extends CustomPainter {
       old.line != line;
 }
 
+/// One of [items], chosen from a list that opens under it. [labelText] is its
+/// name, shown and said to a screen reader.
 class WabDropdown<T> extends StatelessWidget {
   const WabDropdown({
     super.key,
@@ -362,12 +495,14 @@ class WabDropdown<T> extends StatelessWidget {
     required this.items,
     required this.onChanged,
     this.hintText,
+    this.labelText,
   });
 
   final T? value;
   final Map<T, String> items;
   final ValueChanged<T?>? onChanged;
   final String? hintText;
+  final String? labelText;
 
   @override
   Widget build(BuildContext context) {
@@ -383,7 +518,11 @@ class WabDropdown<T> extends StatelessWidget {
         color: wab.textColor,
         fontFamilyFallback: WabFonts.of(context).kaiFallback,
       ),
-      decoration: wabInputDecoration(context, hintText: hintText),
+      decoration: wabInputDecoration(context, hintText: hintText).copyWith(
+        labelText: labelText,
+        labelStyle: TextStyle(color: wab.mutedColor),
+        floatingLabelStyle: TextStyle(color: wab.textColor),
+      ),
     );
   }
 }

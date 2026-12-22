@@ -12,64 +12,11 @@ import '../materials/cloth_weave.dart';
 import '../materials/deckle_border.dart';
 import '../materials/deckle_surface.dart';
 import '../materials/jade_texture.dart';
-import '../materials/rule_frame.dart';
 import '../materials/paper_texture.dart';
 import '../materials/rubbing_texture.dart';
 import '../materials/wood_slab.dart';
 import '../theme/type_scale.dart';
-
-/// The focus shown on a control: the outer rule of a double frame, square, in
-/// ink, a rule's gap clear of it.
-///
-/// Always the same [Stack] around [child], with the rule in it or not, so
-/// showing the focus never rebuilds the control: a tap begun under it still
-/// ends, and its animations carry on. [StackFit.passthrough] hands [child] the
-/// constraints it would have had without the ring.
-Widget _focusRing(WabColors wab, {required bool shown, required Widget child}) {
-  const outside = -(WAB_RULE_GAP + WAB_RULE_OUTER_WIDTH);
-  return Stack(
-    clipBehavior: Clip.none,
-    fit: StackFit.passthrough,
-    children: [
-      child,
-      if (shown)
-        Positioned(
-          left: outside,
-          top: outside,
-          right: outside,
-          bottom: outside,
-          child: IgnorePointer(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                border: Border.all(
-                  color: wab.textColor,
-                  width: WabRuleFrame.ruleWidth(WabRuleKind.double),
-                ),
-              ),
-            ),
-          ),
-        ),
-    ],
-  );
-}
-
-/// Enter is ButtonActivateIntent on the web and Space ActivateIntent
-/// everywhere, so both, as Material's InkWell does.
-Map<Type, Action<Intent>> _pressActions(VoidCallback? onPressed) =>
-    <Type, Action<Intent>>{
-      ActivateIntent: CallbackAction<ActivateIntent>(
-        onInvoke: (_) {
-          onPressed?.call();
-          return null;
-        },
-      ),
-      ButtonActivateIntent: CallbackAction<ButtonActivateIntent>(
-        onInvoke: (_) {
-          onPressed?.call();
-          return null;
-        },
-      ),
-    };
+import 'press.dart';
 
 /// Physical action surfaces. Material is part of state/meaning, not decoration.
 enum WabMaterialKind { paper, wood, cloth, seal, jade, baiwen, zhuwen }
@@ -333,7 +280,7 @@ class _WabButtonState extends State<WabButton> {
     );
 
     pressable =
-        _focusRing(wab, shown: _focusShown && enabled, child: pressable);
+        wabFocusRing(wab, shown: _focusShown && enabled, child: pressable);
 
     return Semantics(
       container: true,
@@ -347,7 +294,7 @@ class _WabButtonState extends State<WabButton> {
         onShowFocusHighlight: (shown) {
           if (_focusShown != shown) setState(() => _focusShown = shown);
         },
-        actions: _pressActions(widget.onPressed),
+        actions: wabPressActions(widget.onPressed),
         child: pressable,
       ),
     );
@@ -577,7 +524,7 @@ class _WabTextLinkState extends State<WabTextLink> {
         decorationColor: hot ? wab.textColor : wab.lineColor,
       ),
     );
-    text = _focusRing(wab, shown: _focusShown && enabled, child: text);
+    text = wabFocusRing(wab, shown: _focusShown && enabled, child: text);
     return Semantics(
       container: true,
       button: true,
@@ -594,7 +541,7 @@ class _WabTextLinkState extends State<WabTextLink> {
         onShowFocusHighlight: (v) {
           if (_focusShown != v) setState(() => _focusShown = v);
         },
-        actions: _pressActions(widget.onPressed),
+        actions: wabPressActions(widget.onPressed),
         child: GestureDetector(onTap: widget.onPressed, child: text),
       ),
     );
@@ -602,6 +549,8 @@ class _WabTextLinkState extends State<WabTextLink> {
 }
 
 /// 界行式文字鈕 — text only, separated by fine book-page rules.
+///
+/// Keyboard and screen reader as [WabButton].
 class WabTextButton extends StatelessWidget {
   const WabTextButton({
     super.key,
@@ -624,32 +573,27 @@ class WabTextButton extends StatelessWidget {
       width: WAB_RULE_HAIRLINE,
     );
     final p = padding ?? 20;
-    return MouseRegion(
-      cursor: callback != null
-          ? SystemMouseCursors.click
-          : SystemMouseCursors.basic,
-      child: GestureDetector(
-        onTap: callback,
-        child: Container(
-          width: double.infinity,
-          padding: EdgeInsets.symmetric(horizontal: p, vertical: p / 2),
-          decoration: BoxDecoration(
-            border: Border(
-              top: mergeTop ? BorderSide.none : side,
-              bottom: side,
-            ),
+    return WabPress(
+      onPressed: callback,
+      child: Container(
+        width: double.infinity,
+        padding: EdgeInsets.symmetric(horizontal: p, vertical: p / 2),
+        decoration: BoxDecoration(
+          border: Border(
+            top: mergeTop ? BorderSide.none : side,
+            bottom: side,
           ),
-          child: DefaultTextStyle.merge(
-            style: TextStyle(
-              color: wab.textColor,
-              fontSize: WabType.body,
-              letterSpacing: 2,
-              fontFamilyFallback: WabFonts.of(context).kaiFallback,
-              decoration: TextDecoration.none,
-            ),
-            textAlign: TextAlign.center,
-            child: text,
+        ),
+        child: DefaultTextStyle.merge(
+          style: TextStyle(
+            color: wab.textColor,
+            fontSize: WabType.body,
+            letterSpacing: 2,
+            fontFamilyFallback: WabFonts.of(context).kaiFallback,
+            decoration: TextDecoration.none,
           ),
+          textAlign: TextAlign.center,
+          child: text,
         ),
       ),
     );
@@ -743,6 +687,9 @@ class WabToggleButton extends StatelessWidget {
 /// A stamp sits flat on the page: no drop shadow, and no machined circle. The
 /// face is cinnabar clipped to the same irregular [WabDeckleBorder] edge the
 /// badges and seal marks use, so it reads as ink pressed into paper.
+///
+/// Keyboard and screen reader as [WabButton]. Its mark says nothing to who
+/// cannot see it, so give [button] a `tooltip`, which is its name.
 class WabFloatingActionButton extends StatelessWidget {
   const WabFloatingActionButton(this.button, {super.key, this.size = 56});
 
@@ -760,8 +707,11 @@ class WabFloatingActionButton extends StatelessWidget {
       radius: 3,
       side: BorderSide.none,
     );
-    return GestureDetector(
-      onTap: button.onPressed,
+    return WabPress(
+      onPressed: button.onPressed,
+      label: button.tooltip,
+      focusNode: button.focusNode,
+      autofocus: button.autofocus,
       child: SizedBox(
         width: size,
         height: size,
