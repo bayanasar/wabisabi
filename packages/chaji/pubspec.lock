@@ -252,8 +252,8 @@ packages:
     dependency: "direct main"
     description:
       path: "bindings/dart"
-      ref: "40c01868619b8e0fef84724f18b92910d2db7e98"
-      resolved-ref: "40c01868619b8e0fef84724f18b92910d2db7e98"
+      ref: e244f38e9a9640b5b2eed34aface2d51dbbd307d
+      resolved-ref: e244f38e9a9640b5b2eed34aface2d51dbbd307d
       url: "https://github.com/bayanasar/vertext.git"
     source: git
     version: "0.6.0-dev"

@@ -346,12 +346,11 @@ void main() {
         ':',
         '〞',
         '〟',
-        // vertext classes these two as corner punctuation; the page's table
-        // leaves them to the browser, and chaji has no browser.
+        // The half-width marks and the white square bracket, which vertext
+        // classes as corner punctuation or as neutral.
         '｡',
         '､',
-        // Two closing brackets it leaves to the browser as well, which
-        // vertext classes as neutral.
+        '･',
         '〛',
         '｣',
       ]) {
@@ -387,11 +386,38 @@ void main() {
       // may open a column, and the rule below keeps that pair whole.
       expect(await columnsOf('山川异域天—地', 5), <String>['山川异域', '天—地']);
 
-      // Only the first of a run joins. Held whole, a run of any length could
-      // outrun a column, so the rest breaks where it falls.
+      // A run of them goes over whole with the character before it, whether
+      // it repeats one mark or takes two in turn.
       expect(await columnsOf('山川异域天～～～地', 5), <String>['山川异域', '天～～～地']);
-      expect(await columnsOf('山川异域～～～～地', 5), <String>['山川异域～', '～～～地']);
+      expect(await columnsOf('山川异域～～～～地', 5), <String>['山川异', '域～～～～', '地']);
       expect(await columnsOf('山川异域天～·～·地', 5), <String>['山川异域', '天～·～·', '地']);
+      // A dash after one may open a column, as a dash may anywhere.
+      expect(await columnsOf('山川异～——地', 5), <String>['山川异～', '——地']);
+      // One after a dash goes with the dash, and opens none.
+      for (final mark in <String>['～', '·', '/']) {
+        expect(await columnsOf('山川异——$mark地', 5), <String>[
+          '山川异',
+          '——$mark地',
+        ], reason: '$mark opened a column');
+      }
+
+      // Eight at most: held whole, a run of any length could outrun the
+      // column by as much. What is past the bound breaks where it falls.
+      final run = '～' * 12;
+      expect(await columnsOf('山川$run地', 5), <String>[
+        '山',
+        '川${'～' * 8}',
+        '～～～～地',
+      ]);
+      // And with nothing before it to hold it, a line drawn with such marks
+      // is as long as its author made it, and breaks like any text.
+      expect(await columnsOf('$run地', 5), <String>['～' * 5, '～' * 5, '～～地']);
+      expect(await columnsOf('山川 $run地', 5), <String>[
+        '山川 ～～',
+        '～' * 5,
+        '～' * 5,
+        '地',
+      ]);
 
       // Nothing joins across a space: the page opens no group at one, and the
       // browser breaks after it.
@@ -403,7 +429,7 @@ void main() {
       // would fill all five and end on the mark.
       expect(await columnsOf('山川异域〝甲', 5), <String>['山川异域', '〝甲']);
 
-      // Nor may the brackets those two closing ones answer.
+      // Nor may the half-width and the white square bracket.
       expect(await columnsOf('山川异域〚甲', 5), <String>['山川异域', '〚甲']);
       expect(await columnsOf('山川异域｢甲', 5), <String>['山川异域', '｢甲']);
     },
@@ -420,10 +446,15 @@ void main() {
     expect(await columnsOf('山川——地', 3), <String>['山川', '——地']);
     expect(await columnsOf('山川……地', 3), <String>['山川', '……地']);
 
-    // Only a pair. A longer run is a run, as the page says of the
-    // connectors: held whole it could outrun any column, so it breaks where
-    // it falls and the third mark opens the next column.
-    expect(await columnsOf('山川———地', 3), <String>['山川—', '——地']);
+    // A longer run goes over whole too, up to the bound of the connectors:
+    // the browser breaks inside no run of them, but one held at any length
+    // could outrun the column by as much.
+    expect(await columnsOf('山川———地', 3), <String>['山川', '———', '地']);
+    expect(await columnsOf('山川${'—' * 12}地', 5), <String>[
+      '山川',
+      '—' * 8,
+      '————地',
+    ]);
   });
 
   group('a space at a column\'s end', () {
@@ -488,9 +519,10 @@ void main() {
       }
       // The blank an exercise leaves to be filled in, between its brackets.
       expect(await columnsOf('山川是（    ）。天', 6), ['山川是', '（    ）。天']);
-      // The bound on what goes over is a box and four marks; the spaces
-      // between them are neither.
-      expect(await columnsOf('山川天 ） 」 。地', 6), ['山川', '天 ） 」 。', '地']);
+      // The bound on what goes over is eight marks after the character; the
+      // spaces between them are not marks.
+      const marks = ' ） 」 』 ） 」 』 ） 。';
+      expect(await columnsOf('山川天$marks地', 13), ['山川', '天$marks', '地']);
     });
 
     testWidgets('parts them where nothing better can be done', (tester) async {
@@ -526,8 +558,8 @@ void main() {
       expect(await columnsOf('山川异域天 地', 5, code: true), ['山川异域天', ' 地']);
       expect(await columnsOf('山川异域 。地', 5, code: true), ['山川异域', ' 。地']);
       expect(await columnsOf('山川异（ 域', 5, code: true), ['山川异（ ', '域']);
-      // It counts toward the bound on what goes over, like any slot there,
-      // and is no place to break when the bound is reached.
+      // Nor is it a place to break where nothing better is left, as a space
+      // in prose is.
       expect(await columnsOf('山 。。。。。地', 5, code: true), ['山', ' 。。。。。', '地']);
     });
   });
@@ -582,30 +614,18 @@ void main() {
       expect(overrun.first.boxes.map((b) => b.slot.text).join(), '山');
       expect(overrun[1].boxes.map((b) => b.slot.text).join(), '甲）」』');
 
-      // The largest group that still moves: a box and four marks, which is
-      // the bound itself. A smaller bound would leave the whole of this in
-      // one overrunning column.
-      await tester.pumpWidget(
-        framed(const ChajiText('山甲）」』）'), size: Size(400, theme.cell * 5)),
-      );
-      final full = tester
-          .widgetList<ChajiColumn>(find.byType(ChajiColumn))
-          .toList();
-      expect(full.length, 2);
-      expect(full.first.boxes.map((b) => b.slot.text).join(), '山');
-      expect(full[1].boxes.map((b) => b.slot.text).join(), '甲）」』）');
+      // The largest group that still moves: a character and the eight marks
+      // after it, which is the bound itself. The marks before it are not
+      // counted.
+      final columnsOf = columnsFor(tester);
+      const eight = '）」』）」』）」';
+      expect(await columnsOf('山甲$eight地', 9), ['山', '甲$eight', '地']);
+      expect(await columnsOf('山“（甲$eight地', 11), ['山', '“（甲$eight', '地']);
 
-      // Past the bound, the group overruns too: five cells and six slots,
-      // of which five are marks, give one column rather than a column of 甲
-      // and one opening on ）.
-      await tester.pumpWidget(
-        framed(const ChajiText('甲）」』）」'), size: Size(400, theme.cell * 5)),
-      );
-      final beyond = tester
-          .widgetList<ChajiColumn>(find.byType(ChajiColumn))
-          .toList();
-      expect(beyond.length, 1);
-      expect(beyond.single.boxes.map((b) => b.slot.text).join(), '甲）」』）」');
+      // Past the bound the group overruns, though a column would hold it.
+      expect(await columnsOf('山川甲$eight』地', 11), ['山川甲$eight』', '地']);
+      // As it does where moving it would leave an empty column.
+      expect(await columnsOf('甲）」』）」', 5), ['甲）」』）」']);
 
       // A group no column could hold overruns as well: two cells, an
       // opening bracket and a word longer than the whole column. Breaking
@@ -631,17 +651,9 @@ void main() {
       expect(opened.first.boxes.map((b) => b.slot.text).join(), '山');
       expect(opened[1].boxes.map((b) => b.slot.text).join(), '（「甲');
 
-      // Past the bound the other way round as well: six cells and a chain
-      // of opening marks longer than the bound give one column, rather than
-      // a first column ending on （.
-      await tester.pumpWidget(
-        framed(const ChajiText('山（「（「（甲'), size: Size(400, theme.cell * 6)),
-      );
-      final chain = tester
-          .widgetList<ChajiColumn>(find.byType(ChajiColumn))
-          .toList();
-      expect(chain.length, 1);
-      expect(chain.single.boxes.map((b) => b.slot.text).join(), '山（「（「（甲');
+      // However many there are: the bound is on the marks after a character.
+      const ten = '（「（「（「（「（「';
+      expect(await columnsOf('山$ten甲', 11), ['山', '$ten甲']);
 
       // And the other way: an opening bracket at a column's end goes over.
       await tester.pumpWidget(

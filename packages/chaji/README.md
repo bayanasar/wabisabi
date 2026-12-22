@@ -57,10 +57,10 @@ quietly:
   the pinned vertext commit, and matched against a slot's text rather than
   its kind: vertext reports a lone `？` as a neutral slot and a `:` as one
   that turns, and a rule written against the kinds would let either open a
-  column. A dash and an ellipsis, two slots each, go over whole. The page's tables
-  hold `〘〙`, `〖〗`, `｟｠` and `「」` but not `〚〛` or `｢｣`, which are the
-  same marks in another shape; chaji holds those two as well rather than let
-  a column open on a bracket, and says so in the source.
+  column. A run of connectors, `好～～～`, goes over with the character before
+  it, and a dash and an ellipsis, two slots each, go over whole. A connector
+  right after a dash, `甲——～乙`, holds to the dash: there the page leaves it
+  to the browser, which lets some of them begin a line, and CLReq lets none.
 - **No column of prose breaks before a space.** The space closes the column
   instead, hanging past its end and taking none of its length, as on the
   page. Nor does it part a mark from what the mark belongs to: a `。` with a
@@ -122,11 +122,13 @@ own measurement of the stem shift.
 - **Ruby, emphasis dots, and inline code.** The binding hands over slots and
   their kinds; the marks that carry a link or an emphasis on the page are the
   Quarto filter's and do not cross the FFI wire.
-- **A no-break group longer than a box and four marks.** The page bounds its
-  group there too. Past that bound, and whenever a group is longer than a
-  whole column or would take every slot in one with it, the group overruns
-  the column's end rather than being broken or left to empty a column —
-  unless there is a space in it, and then the column breaks after the space.
+- **A no-break group of more than eight marks after a character.** The page
+  bounds its group there too. Past that bound, and whenever a group is longer
+  than a whole column or would take every slot in one with it, the group
+  overruns the column's end rather than being broken or left to empty a
+  column — unless there is a space in it, and then the column breaks after
+  the space. A run of connectors or of dashes is the exception: what is
+  past its eighth mark breaks where it falls.
 
 - **A column holding a run longer than itself is longer than its
   neighbours.** vertext's page accepts the same overrun rather than cutting a

@@ -66,6 +66,12 @@ class ChajiSlotBox {
   /// with the Han above it.
   final double crossShift;
 
+  /// How many marks hold to the character they follow, at most: the page's
+  /// `HELD_MARKS`. Real text needs a few closing marks, a stop and a pair or
+  /// two, or six stops for a long pause; a run of marks has no such limit,
+  /// and one held at any length would overrun its column by as much.
+  static const int heldMarks = 8;
+
   /// Whether this is a no-break space, the author's word that no column
   /// breaks on either side of it.
   bool get isNoBreakSpace =>
@@ -287,18 +293,18 @@ class ChajiSlotBox {
       return true;
     }
     // A dash and an ellipsis are each two slots, and the page leaves holding
-    // them together to the browser, which will not break inside either (UAX
-    // #14 classes B2 and IN). Nothing breaks a column for chaji, so it keeps
-    // the pair whole here. Only a pair: a longer run of the same mark is a
-    // run, as `joins` says of the connectors, and one held whole could be
-    // longer than any column.
+    // them together to the browser, which will not break inside either, nor
+    // inside a longer run of one (UAX #14 classes B2 and IN). Nothing breaks
+    // a column for chaji, so it keeps them whole here, up to the bound of
+    // the connectors.
     final text = box.slot.text;
-    if (_runs.contains(box.slot.kind) || !_pairs.contains(text)) return false;
-    final before = index > 0 ? boxes[index - 1].slot.text : null;
-    if (before != text) return false;
-    final twoBack = index > 1 ? boxes[index - 2].slot.text : null;
-    final after = index + 1 < boxes.length ? boxes[index + 1].slot.text : null;
-    return twoBack != text && after != text;
+    if (_runs.contains(box.slot.kind) || !_dashes.contains(text)) return false;
+    var first = index;
+    while (first > 0 && boxes[first - 1].slot.text == text) {
+      first--;
+      if (index - first == heldMarks) return false;
+    }
+    return first < index;
   }
 
   /// Whether the box at [index] may not close a column (CLReq 6.1.1): an
@@ -326,30 +332,41 @@ class ChajiSlotBox {
     return _mayNotEndALine.contains(box.slot.text);
   }
 
-  /// The page's `joins`: a connector mark, an interpunct or a solidus holds to
-  /// the slot before it. A lone `—` is a connector; two are a dash, which may
-  /// open a column. Only the first of a run joins, so that a run of any
-  /// length is never held whole.
+  /// The page's `joins` and the group it opens: a connector mark, an
+  /// interpunct or a solidus holds to the slot before it, and so does a run
+  /// of them, `好～～～` or `好～·～·`, up to [heldMarks]. What is past the
+  /// bound breaks where it falls.
+  ///
+  /// One after a dash, `甲——～乙`, holds to the dash. The page opens no group
+  /// there and leaves the marks to the browser, which keeps a solidus off a
+  /// line's head and lets the others begin one; CLReq 6.1.1 lets none.
   static bool _joins(List<ChajiSlotBox> boxes, int index) {
-    if (_runs.contains(boxes[index].slot.kind)) return false;
-    // Nothing joins across a space. The page's `keep_together` declines to
-    // open a group at a space, and the browser breaks after one: a connector
-    // set off by spaces, `甲 / 乙`, belongs to neither side.
-    if (index > 0 && boxes[index - 1].slot.kind == SlotKind.space) return false;
-    final text = boxes[index].slot.text;
-    final afterOne = index > 0 && _isJoiner(boxes[index - 1]);
-    if (text == '—') {
-      final after = index + 1 < boxes.length
-          ? boxes[index + 1].slot.text
-          : null;
-      return after != '—' && !afterOne;
+    if (!_connects(boxes, index)) return false;
+    var first = index;
+    while (first > 0 && _connects(boxes, first - 1)) {
+      first--;
+      if (index - first == heldMarks) return false;
     }
-    return _isJoiner(boxes[index]) && !afterOne;
+    // The slot before the run is what holds it, so a run that begins the
+    // text is held by nothing. Nor does a space hold one: the page's
+    // `keep_together` declines to open a group there, and the browser breaks
+    // after it. A connector set off by spaces, `甲 / 乙`, belongs to neither
+    // side.
+    return first > 0 && boxes[first - 1].slot.kind != SlotKind.space;
   }
 
-  /// The page's `is_joiner`.
-  static bool _isJoiner(ChajiSlotBox box) =>
-      !_runs.contains(box.slot.kind) && _joiners.contains(box.slot.text);
+  /// The page's `connects`: whether the box at [index] is a connector mark, an
+  /// interpunct or a solidus. A lone `—` is a connector; two are a dash, which
+  /// may open a column.
+  static bool _connects(List<ChajiSlotBox> boxes, int index) {
+    final slot = boxes[index].slot;
+    if (_runs.contains(slot.kind) || !_joiners.contains(slot.text)) {
+      return false;
+    }
+    return slot.text != '—' ||
+        index + 1 == boxes.length ||
+        boxes[index + 1].slot.text != '—';
+  }
 
   /// Draws the slot into a column [across] wide, with the slot's leading edge
   /// at [offset] down the column.
@@ -419,35 +436,27 @@ const Set<SlotKind> _marks = <SlotKind>{
 /// `may_not_start_a_line` lists them in the vertext commit this package is
 /// pinned to: CLReq 6.1.1's closing brackets and quotation marks, and its
 /// pause and stop marks. Half-width and fullwidth forms both, because vertext
-/// passes through whichever was written.
+/// passes through whichever was written. The half-width `･` is here and not
+/// among the connectors, as it is on the page.
 ///
 /// Matched against the slot's whole text. vertext classes a lone `？` or `！`
 /// as `neutral` and a `:` as `vform`, so a rule written against the kinds
 /// would let either open a column.
 const Set<String> _mayNotStartALine = <String>{
-  '）', '］', '｝', '〕', '〉', '》', '」', '』', '】', '〙', '〗', '｠',
-  '〞', '〟', ')', ']', '}', '’', '”',
-  '、', '，', '。', '．', '；', '：', '！', '？',
+  // Brackets and quotation marks.
+  '）', '］', '｝', '〕', '〉', '》', '」', '』', '】', '〙', '〗', '〛', '｠',
+  '｣', '〞', '〟', ')', ']', '}', '’', '”',
+  // Pause and stop marks.
+  '、', '，', '。', '．', '；', '：', '！', '？', '､', '｡', '･',
   ',', '.', ';', ':', '!', '?',
-  // The half-width stop and comma, which vertext classes as corner
-  // punctuation and the page's table leaves out: on the page the browser
-  // holds them off a line's head itself (UAX #14 class CL), as it does the
-  // dash below. Nothing does that for chaji.
-  '｡', '､',
-  // The page's table holds `〙`, `〗` and `｠`, and `」` but not its
-  // half-width form: these two are the same marks in another shape, and
-  // leaving them out looks like a gap in that table rather than a decision.
-  // chaji holds them rather than let a column open on a bracket.
-  '〛', '｣',
 };
 
 /// The marks that may not end a line, as `may_not_end_a_line` lists them:
 /// CLReq 6.1.1's opening brackets and quotation marks.
 const Set<String> _mayNotEndALine = <String>{
-  '（', '［', '｛', '〔', '〈', '《', '「', '『', '【', '〘', '〖', '｟',
-  '〝', '(', '[', '{', '‘', '“',
-  // As above, for the marks these two open.
-  '〚', '｢',
+  // Brackets and quotation marks.
+  '（', '［', '｛', '〔', '〈', '《', '「', '『', '【', '〘', '〖', '〚', '｟',
+  '｢', '〝', '(', '[', '{', '‘', '“',
 };
 
 /// The spaces of UAX #14's class GL, which break on neither side (LB12): the
@@ -473,6 +482,6 @@ const Set<String> _joiners = <String>{
   '／',
 };
 
-/// The marks a pair of which is one mark: a dash and an ellipsis, each two
-/// slots, which may not be broken between them.
-const Set<String> _pairs = <String>{'—', '…', '‥'};
+/// The marks a dash and an ellipsis are made of, two slots each, which may not
+/// be broken between them.
+const Set<String> _dashes = <String>{'—', '…', '‥'};

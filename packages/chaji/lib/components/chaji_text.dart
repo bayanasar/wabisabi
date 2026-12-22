@@ -72,12 +72,6 @@ class ChajiText extends StatefulWidget {
   /// default.
   final Widget Function(BuildContext context, String text)? horizontalBuilder;
 
-  /// How many slots a no-break group may drag into the next column, the
-  /// spaces between them not counted. The page's own group is a box and the
-  /// one mark on each side of it, up to four marks; past that, holding the
-  /// group together would empty a column.
-  static const int _groupLimit = 4;
-
   /// Breaks one of vertext's columns into the columns that fit [length].
   ///
   /// vertext breaks a column where the author did, and nowhere else: what
@@ -132,8 +126,8 @@ class ChajiText extends StatefulWidget {
   /// it is longer than a whole column. But a mark that may not open a column
   /// takes the slot before it along, and so does whatever stands after a mark
   /// that may not close one, back to the nearest place where a column may end
-  /// and another begin. The page bounds its no-break group at a box and four
-  /// marks, and so does this.
+  /// and another begin. The page's no-break group takes no more than
+  /// [ChajiSlotBox.heldMarks] marks after a character, and neither does this.
   ///
   /// A group past that bound, one that would empty this column, or one that
   /// no column could hold does not go over. A break inside it would leave a
@@ -153,25 +147,30 @@ class ChajiText extends StatefulWidget {
     double length, {
     required bool code,
   }) {
+    bool isSpace(ChajiSlotBox box) => !code && box.slot.kind == SlotKind.space;
     var over = 0;
     var marks = 0;
     var group = boxes[at].extent;
     int? afterSpace;
-    while (ChajiSlotBox.holdsToWhatCameBefore(boxes, at - over, code: code) ||
-        ChajiSlotBox.holdsToWhatComesAfter(boxes, at - over - 1, code: code)) {
-      final box = boxes[at - over - 1];
-      if (code || box.slot.kind != SlotKind.space) {
-        marks++;
-      } else if (!box.isNoBreakSpace) {
-        afterSpace ??= over;
+    while (true) {
+      final head = at - over;
+      if (ChajiSlotBox.holdsToWhatCameBefore(boxes, head, code: code)) {
+        if (!isSpace(boxes[head])) marks++;
+      } else if (!ChajiSlotBox.holdsToWhatComesAfter(
+        boxes,
+        head - 1,
+        code: code,
+      )) {
+        return over;
       }
+      final before = boxes[head - 1];
+      if (isSpace(before) && !before.isNoBreakSpace) afterSpace ??= over;
       over++;
-      group += box.extent;
-      if (over == behind || marks > _groupLimit || group > length) {
+      group += before.extent;
+      if (over == behind || marks > ChajiSlotBox.heldMarks || group > length) {
         return afterSpace;
       }
     }
-    return over;
   }
 
   @override

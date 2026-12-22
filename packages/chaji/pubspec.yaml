@@ -20,11 +20,12 @@ dependencies:
   # The slotting. Pinned to the public mirror by commit, not to the forge this
   # repository is developed on: what the mirror carries is what a reader of
   # the mirror can resolve. Moves to a release tag once vertext cuts one with
-  # the binding's mobile targets in it (vertext #171).
+  # the binding's mobile targets in it. Moving it means reading the page's
+  # rules on line edges again: ChajiSlotBox keeps a copy of them.
   vertext:
     git:
       url: https://github.com/bayanasar/vertext.git
-      ref: 40c01868619b8e0fef84724f18b92910d2db7e98
+      ref: e244f38e9a9640b5b2eed34aface2d51dbbd307d
       path: bindings/dart
 
 dev_dependencies:
