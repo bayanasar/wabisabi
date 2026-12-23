@@ -92,6 +92,11 @@ third-party host sets `fontFallbackBaseUrl` to a host of its own: waiting for
 the common cuts are in, and a rarer character after that still asks for
 Noto.
 
+An app that draws all its text in 文楷, as one in Simplified does, calls
+`load(simplified: true, zhengKai: false, display: false)`. It then fetches
+two files, 文楷's common cut (3.0 MB compressed) and 文楷 whole, in place of
+six.
+
 The package bundles its own faces so consumers never depend on a system font:
 
 - **WabZhengKai** — 全字庫正楷體 ([TW-Kai](https://data.gov.tw/dataset/5961)),

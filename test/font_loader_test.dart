@@ -96,6 +96,18 @@ void main() {
       expect(plan[WabFontTier.full], isEmpty);
     });
 
+    test('an app all in 文楷 has nothing of 正楷\'s', () {
+      final plan = WabFontLoader.plan(web: true, zhengKai: false);
+      expect(_files(plan[WabFontTier.common]!), [
+        'WabKaiCommon-Regular.ttf',
+        'WabKaiCommon-Medium.ttf',
+      ]);
+      expect(_files(plan[WabFontTier.full]!), [
+        'WabKai-Regular.ttf',
+        'WabKai-Medium.ttf',
+      ]);
+    });
+
     test('off the web: the full faces alone, whatever full says', () {
       final plan = WabFontLoader.plan(web: false, full: false);
       expect(plan[WabFontTier.common], isEmpty);
@@ -184,6 +196,37 @@ void main() {
       expect(await WabFontLoader.loaded(WabFontTier.common), isTrue);
       expect(await WabFontLoader.loaded(WabFontTier.full), isTrue);
       expect(bundle.asked, isEmpty);
+    });
+  });
+
+  testWidgets('a manifest with 文楷 is whole for an app without 正楷', (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      WabFontLoader.debugWeb = true;
+      final bundle = _DiskBundle(manifest: [_wenKai]);
+      WabFontLoader.load(bundle: bundle, zhengKai: false);
+
+      expect(await WabFontLoader.loaded(WabFontTier.common), isTrue);
+      expect(await WabFontLoader.loaded(WabFontTier.full), isTrue);
+      expect(bundle.asked, isEmpty);
+    });
+  });
+
+  testWidgets('without 正楷 and Medium, two files are fetched and no more', (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      WabFontLoader.debugWeb = true;
+      final bundle = _DiskBundle();
+      WabFontLoader.load(bundle: bundle, zhengKai: false, display: false);
+
+      expect(await WabFontLoader.loaded(WabFontTier.full), isTrue);
+      expect(
+          _files([
+            for (final key in bundle.asked) (family: '', asset: key),
+          ]),
+          ['WabKaiCommon-Regular.ttf', 'WabKai-Regular.ttf']);
     });
   });
 

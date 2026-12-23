@@ -25,6 +25,8 @@
     punctuation and kana. 正楷's is 5.1 MB with zstd or gzip, 文楷's 3.0 MB
     a weight.
   - Then the full faces, 文楷 Medium last.
+  - `load(zhengKai: false)` leaves 正楷 out, for an app that draws all its
+    text in 文楷, and `load(display: false)` leaves out 文楷 Medium.
   - The loader registers nothing the manifest holds. Off the web, and on a
     web build the command did not run on, it does nothing.
 - **On a deferred web build, Flutter may fetch Noto from a third-party

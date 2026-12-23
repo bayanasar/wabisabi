@@ -167,7 +167,8 @@ faces:
 - **`WabFontLoader.load()`**, which each app calls from `main`, reads
   `FontManifest.json` and registers only the families it lacks:
   - on a deferred web build, the chain's own common cut first, then the
-    other, then the full faces, 文楷 Medium last;
+    other, then the full faces, 文楷 Medium last; `zhengKai: false` and
+    `display: false` leave out the faces an app never draws in;
   - off the web, and on a web build the command did not run on, nothing:
     the engine had the full faces before the first frame, and both tiers
     complete with true at once. Forgetting the command makes a page slow,

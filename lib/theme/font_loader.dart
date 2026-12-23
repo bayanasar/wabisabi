@@ -96,10 +96,14 @@ abstract final class WabFontLoader {
   /// - [full] is whether the web goes on to the full faces after the common
   ///   cuts.
   /// - [display] is whether 文楷 Medium is registered, for display weights.
+  /// - [zhengKai] is whether 正楷 is registered. An app that draws all its
+  ///   text in 文楷, as one in Simplified does, has no use for its 43 MB; a
+  ///   chain that names 正楷 first is then drawn in 文楷.
   static void load({
     bool simplified = false,
     bool full = true,
     bool display = true,
+    bool zhengKai = true,
     AssetBundle? bundle,
   }) {
     if (_started) {
@@ -113,8 +117,10 @@ abstract final class WabFontLoader {
           simplified: simplified,
           full: full,
           display: display,
+          zhengKai: zhengKai,
         ),
         bundle ?? rootBundle,
+        {if (zhengKai) _zhengKai, _wenKai},
       ),
     );
   }
@@ -127,13 +133,16 @@ abstract final class WabFontLoader {
     bool simplified = false,
     bool full = true,
     bool display = true,
+    bool zhengKai = true,
   }) {
     _Face face(String family, String file) =>
         (family: family, asset: '$_fonts/$file');
-    final zhengKai = [face(_zhengKai, 'WabZhengKai-Regular.ttf')];
+    final zhengKaiFull = [
+      if (zhengKai) face(_zhengKai, 'WabZhengKai-Regular.ttf'),
+    ];
     final wenKai = [face(_wenKai, 'WabKai-Regular.ttf')];
     final zhengKaiCommon = [
-      face('${_zhengKai}Common', 'WabZhengKaiCommon-Regular.ttf'),
+      if (zhengKai) face('${_zhengKai}Common', 'WabZhengKaiCommon-Regular.ttf'),
     ];
     final wenKaiCommon = [
       face('${_wenKai}Common', 'WabKaiCommon-Regular.ttf'),
@@ -152,8 +161,8 @@ abstract final class WabFontLoader {
       WabFontTier.full: [
         if (!web || full)
           ...simplified
-              ? [...wenKai, ...zhengKai, ...medium]
-              : [...zhengKai, ...wenKai, ...medium],
+              ? [...wenKai, ...zhengKaiFull, ...medium]
+              : [...zhengKaiFull, ...wenKai, ...medium],
       ],
     };
   }
@@ -161,6 +170,7 @@ abstract final class WabFontLoader {
   static Future<void> _run(
     Map<WabFontTier, List<_Face>> plan,
     AssetBundle bundle,
+    Set<String> whole,
   ) async {
     try {
       final held = await _manifestFamilies(bundle);
@@ -174,7 +184,7 @@ abstract final class WabFontLoader {
           ...held.intersection(wanted)
         };
       }
-      if (held.containsAll(const {_zhengKai, _wenKai})) {
+      if (held.containsAll(whole)) {
         // The engine had the full faces before the first frame, whatever
         // load was told: the cuts would never be drawn in.
         _common.complete(true);
