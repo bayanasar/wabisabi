@@ -303,6 +303,14 @@ void main() {
     expect(ruled.right, lessThan(tester.getRect(find.text('b')).left));
   });
 
+  testWidgets('a separator may be any character', (tester) async {
+    await tester.pumpWidget(const _Host(splitOn: {'\u{1F539}'}));
+    await tester.enterText(_input, 'ada\u{1F539}bo\u{1F539}cy');
+    await tester.pump();
+    expect(_host(tester).entries, ['ada', 'bo']);
+    expect(_host(tester).typed.last, 'cy');
+  });
+
   testWidgets('a name keeps its spaces where they do not separate',
       (tester) async {
     await tester.pumpWidget(const _Host(

@@ -196,7 +196,12 @@ void main() {
 
   testWidgets('a search field keeps its name when something is written',
       (tester) async {
-    await _show(tester, const WabSearchField(hintText: '搜尋書名'));
+    await _show(
+      tester,
+      Builder(
+        builder: const WabSearchField(hintText: '搜尋書名').createMaterialWidget,
+      ),
+    );
     final field = find.byType(EditableText).last;
     expect(tester.getSemantics(field), isSemantics(label: '搜尋書名'));
     final hint = tester.widget<Text>(find.text('搜尋書名'));
@@ -212,6 +217,44 @@ void main() {
       tester.getSemantics(field),
       isSemantics(label: '搜尋書名', value: '茶', isTextField: true),
     );
+  });
+
+  testWidgets('a search field goes by the name it is given', (tester) async {
+    await _show(
+      tester,
+      Builder(
+        builder: const WabSearchField(hintText: '書名或作者', labelText: '搜尋')
+            .createMaterialWidget,
+      ),
+    );
+    final field = find.byType(EditableText).last;
+    expect(tester.getSemantics(field), isSemantics(label: '搜尋'));
+    await tester.enterText(field, '茶');
+    await tester.pumpAndSettle();
+    expect(tester.getSemantics(field), isSemantics(label: '搜尋', value: '茶'));
+  });
+
+  testWidgets('a label stands clear of its switch, whichever way it is read',
+      (tester) async {
+    for (final direction in TextDirection.values) {
+      await _show(
+        tester,
+        Directionality(
+          textDirection: direction,
+          child: WabSwitch(value: true, label: '夜', onChanged: (_) {}),
+        ),
+      );
+      final whole = tester.getRect(find.byType(WabSwitch));
+      final label = tester.getRect(find.text('夜'));
+      // The gap is on the side of the switch, and none is at the far end.
+      expect(
+        direction == TextDirection.ltr
+            ? whole.right - label.right
+            : label.left - whole.left,
+        moreOrLessEquals(0),
+        reason: '$direction',
+      );
+    }
   });
 
   testWidgets('a dropdown has a name, and says what is chosen', (tester) async {

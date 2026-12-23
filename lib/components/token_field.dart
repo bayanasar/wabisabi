@@ -257,10 +257,11 @@ class _WabTokenFieldState extends State<WabTokenField> {
     if (!unfinished && text.runes.any(widget._separates)) {
       // Everything up to the last separator is entries; after it, the
       // start of the next one.
-      var cut = text.length;
-      while (
-          cut > 0 && !widget.splitOn.contains(text.substring(cut - 1, cut))) {
-        cut--;
+      var cut = 0;
+      var at = 0;
+      for (final rune in text.runes) {
+        at += rune > 0xFFFF ? 2 : 1;
+        if (widget._separates(rune)) cut = at;
       }
       final done = text.substring(0, cut);
       final rest = text.substring(cut);

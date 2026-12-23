@@ -13,12 +13,15 @@ Widget _app(Widget child) => MaterialApp(
 void main() {
   testWidgets('autofill hints, keyboard and action reach the editable text',
       (tester) async {
-    await tester.pumpWidget(_app(const WabTextFormField(
-      autofillHints: [AutofillHints.username],
-      keyboardType: TextInputType.emailAddress,
-      textInputAction: TextInputAction.next,
-      autocorrect: false,
-      enableSuggestions: false,
+    // The Cupertino form tells the platform of its hints by itself.
+    await tester.pumpWidget(_app(Builder(
+      builder: const WabTextFormField(
+        autofillHints: [AutofillHints.username],
+        keyboardType: TextInputType.emailAddress,
+        textInputAction: TextInputAction.next,
+        autocorrect: false,
+        enableSuggestions: false,
+      ).createMaterialWidget,
     )));
     final editable = tester.widget<EditableText>(find.byType(EditableText));
     expect(editable.autofillHints, [AutofillHints.username]);
@@ -57,9 +60,8 @@ void main() {
     expect(node.hasFocus, isTrue);
   });
 
-  // The Material form: on macOS the kit draws the Cupertino one, which has no
-  // error or suffix slot.
-  final material = wabIsIos() ? 'the Cupertino form has no such slot' : null;
+  // On macOS the kit draws the Cupertino form, which has tests of its own.
+  final material = wabIsIos() ? 'these are of the Material form' : null;
 
   testWidgets('label and error are drawn, in seal red, and read out',
       skip: material != null, (tester) async {
@@ -165,9 +167,11 @@ void main() {
   });
 
   testWidgets('a suffix stands at the middle of the field', (tester) async {
-    await tester.pumpWidget(_app(WabTextFormField(
-      labelText: '密碼',
-      suffix: WabTextLink(label: '顯示', onPressed: () {}),
+    await tester.pumpWidget(_app(Builder(
+      builder: WabTextFormField(
+        labelText: '密碼',
+        suffix: WabTextLink(label: '顯示', onPressed: () {}),
+      ).createMaterialWidget,
     )));
     final field = tester.getRect(find.byType(TextField));
     final link = tester.getRect(find.text('顯示'));
@@ -219,6 +223,33 @@ void main() {
       expect(find.text(said), findsNothing);
       expect(result(), isNot(SemanticsValidationResult.invalid));
       expect(node().id, id);
+    });
+
+    testWidgets('a field that a form finds wrong is marked invalid too',
+        (tester) async {
+      final key = GlobalKey<FormState>();
+      await tester.pumpWidget(_app(Form(
+        key: key,
+        child: Builder(
+          builder: WabTextFormField(
+            labelText: '名字',
+            validator: (v) => (v ?? '').isEmpty ? '要填' : null,
+          ).createCupertinoWidget,
+        ),
+      )));
+      SemanticsNode node() => tester.getSemantics(find.byType(EditableText));
+      SemanticsValidationResult result() =>
+          node().getSemanticsData().validationResult;
+      final id = node().id;
+      expect(result(), isNot(SemanticsValidationResult.invalid));
+      expect(key.currentState!.validate(), isFalse);
+      await tester.pump();
+      expect(find.text('要填'), findsOneWidget);
+      expect(result(), SemanticsValidationResult.invalid);
+      expect(node().id, id, reason: 'the same node, not a new one');
+      key.currentState!.reset();
+      await tester.pump();
+      expect(result(), isNot(SemanticsValidationResult.invalid));
     });
 
     testWidgets('its name, hint and text are in the kit\'s faces',

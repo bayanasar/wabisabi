@@ -147,7 +147,7 @@ Widget _labelled(
             behavior: HitTestBehavior.opaque,
             onTap: onPressed,
             child: Padding(
-              padding: EdgeInsets.only(left: gap),
+              padding: EdgeInsetsDirectional.only(start: gap),
               child: Text(
                 label,
                 style: TextStyle(color: WabTheme.of(context).textColor),
