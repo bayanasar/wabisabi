@@ -185,6 +185,11 @@ class WabTextFormField extends WabWidget {
 
 /// Flutter's row, with what its constructor has no place for: an error the
 /// caller knows of, in the row's own slot under the field, and a suffix.
+///
+/// It takes apart what Flutter's builder returns, which no signature promises
+/// to be a [CupertinoFormRow]. Should a Flutter upgrade change that, the cast
+/// throws on iOS and macOS and nothing fails to compile; the tests "on the
+/// Cupertino form" draw it on any host, and fail first.
 class _CupertinoRow extends CupertinoTextFormFieldRow {
   _CupertinoRow({
     required this.errorText,

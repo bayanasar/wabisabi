@@ -25,7 +25,9 @@ class WabNotice extends StatelessWidget {
   final VoidCallback? onDismiss;
 
   /// What a screen reader calls the mark that closes it. When null, what the
-  /// app's Material localizations call a close button.
+  /// app's Material localizations call a close button, and `Close` in an app
+  /// that has none, such as a `CupertinoApp`: give it there in any other
+  /// language.
   final String? dismissLabel;
 
   @override
@@ -88,7 +90,8 @@ class WabNotice extends StatelessWidget {
                       Localizations.of<MaterialLocalizations>(
                         context,
                         MaterialLocalizations,
-                      )?.closeButtonTooltip,
+                      )?.closeButtonTooltip ??
+                      'Close',
                   child: Icon(Icons.close, size: 12, color: wab.mutedColor),
                 ),
             ],

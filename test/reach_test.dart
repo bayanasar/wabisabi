@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
@@ -59,6 +60,14 @@ void main() {
   testWidgets('a notice says how it is closed without being told',
       (tester) async {
     await _show(tester, WabNotice(title: '通知', onDismiss: () {}));
+    expect(_node('Close'), isSemantics(isButton: true));
+  });
+
+  testWidgets('and has a name where the app has no Material localizations',
+      (tester) async {
+    await tester.pumpWidget(CupertinoApp(
+      home: WabNotice(title: '通知', onDismiss: () {}),
+    ));
     expect(_node('Close'), isSemantics(isButton: true));
   });
 

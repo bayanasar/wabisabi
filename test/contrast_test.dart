@@ -68,7 +68,14 @@ void main() {
       final scheme = Theme.of(tester.element(find.text('警告'))).colorScheme;
       expect(scheme.error, wab.sealInkColor);
       expect(_contrast(scheme.error, scheme.onError), greaterThan(4.5));
-      expect(_contrast(of('甲')!, wab.sealColor), greaterThan(4.4));
+      // On the seal itself: 6.0 by day, 4.41 by night, a little short of the
+      // 4.5 that words are to have. Both colours are the kit's own, the seal's
+      // red and the paper white of every seal, and are kept as they are; pure
+      // white would give 4.76.
+      expect(
+        _contrast(of('甲')!, wab.sealColor),
+        greaterThan(wab.isDark ? 4.4 : 6),
+      );
     });
   }
 }

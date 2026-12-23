@@ -92,7 +92,8 @@
   `focusNode` and `autofocus`.
 - So do `WabTextButton`, `WabFloatingActionButton` (named by its button's
   `tooltip`), `WabSwitch`, and the mark that closes a `WabNotice`, named by
-  the app's Material localizations or by `dismissLabel`. `WabSlider` is moved
+  `dismissLabel`, the app's Material localizations or, in an app with
+  neither, `Close`. `WabSlider` is moved
   by the arrows and says how far along it is; it takes a `label`.
 - `WabCheckbox`, `WabRadio` and `WabSwitch` are named by their `label`, and a
   press on the label does what a press on the control does. A label longer
