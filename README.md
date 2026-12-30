@@ -10,8 +10,8 @@ No third-party dependencies. The Flutter SDK and nothing else.
 dependencies:
   wabisabi:
     git:
-      url: <your remote>
-      ref: v0.0.4
+      url: https://github.com/bayanasar/wabisabi
+      ref: 8e7b74ae47ec04c601d940b67d7d6f9e358c549a # 0.4.0
 ```
 
 ```dart

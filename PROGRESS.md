@@ -22,7 +22,8 @@ matters is enforced by scripts in `tool/`, not by prose.
   and run 83 (`main` push) success; `aba7c3c` (#53), tagged `0.3.0`: run 85
   (pull request), run 86 (tag push) and run 87 (`main` push) success; `c2252cf`
   (#54): run 90 (branch push), run 91 (pull request) and run 92 (`main` push)
-  success.
+  success; `8e7b74a` (#70), tagged `0.4.0`: run 180 (pull request) and run 181
+  (`main` push) success.
 - Chinese in the monospace chain is drawn in the bundled Kai —
   `test/font_fallback_test.dart` loads 正楷 and 文楷 and draws on a fixed
   baseline at 32 px: 事 through `kWabMonoFallback` matches 事 in 正楷 pixel for
@@ -277,8 +278,10 @@ matters is enforced by scripts in `tool/`, not by prose.
   or its issue; an approval or a merge is not that yes. An MR's "After merge"
   steps wait until its reviews have been read — 0.2.3 was tagged 52 seconds
   after #43 merged, though review 531 on it said the merge was not the
-  go-ahead (#45). Superseded 2026-12-30 (Bayanasar): a release is made where
-  it is needed, on a green commit of `main`, without that yes.
+  go-ahead (#45). Superseded: on 2026-12-29 Bayanasar said that releases need
+  no yes of theirs any more, and on 2026-12-30, of 0.4.0, to go by that rule
+  and release where it is needed. The rest holds: a commit of `main` whose own
+  checks pass, reviews read first, and a tag that is never moved.
 - 2026-11-19 `kWabMonoFallback` lists the bundled WabKai right after WabMono,
   ahead of every system face — JetBrains Mono has no CJK, and the system
   faces behind it drew Chinese as a sans on Android, as empty boxes on a Linux
