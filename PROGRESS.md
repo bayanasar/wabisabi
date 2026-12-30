@@ -1,9 +1,9 @@
 # PROGRESS — wabisabi
 
 <!-- progress -->
-updated: 2026-12-22
+updated: 2026-12-30
 owner: bayanasar
-stage: 0.3.1 — Chinese is drawn in 全字庫正楷體, every hanzi it has in the BMP, with 文楷 behind it; below a Simplified scope the components keep to 文楷; packages/chaji sets text in vertical columns, read-only, as an optional package of its own (vertext #67)
+stage: 0.4.0 — a web page draws before its Chinese fonts are in, every control is reached by keys and has a name, and there are parts for signing in, for lists and for fields of tokens; Chinese is drawn in 全字庫正楷體, every hanzi it has in the BMP, with 文楷 behind it; below a Simplified scope the components keep to 文楷; packages/chaji sets text in vertical columns, read-only, as an optional package of its own (vertext #67)
 <!-- /progress -->
 
 ## What this is
@@ -70,11 +70,11 @@ matters is enforced by scripts in `tool/`, not by prose.
 - The grid does not mirror under right-to-left text — the same test file renders
   that 3×4 grid under `rtl` and under `ltr` at 3x: 0 differing pixels. With the
   painter flipped under RTL, the test fails.
-- Contract checks on the 0.3.1 branch — `flutter analyze` no issues;
-  `check_layering` 54 files, no cycles; `check_public_api` 216 names, 0
-  violations; `check_house_rules` 59 files clean; `export_tokens` leaves
+- Contract checks on the 0.4.0 branch — `flutter analyze` no issues;
+  `check_layering` 61 files, no cycles; `check_public_api` 229 names, 0
+  violations; `check_house_rules` 73 files clean; `export_tokens` leaves
   `web/quarto/` unchanged.
-- Tests on the 0.3.1 branch — `flutter test` 37 green (14 for the dot grid);
+- Tests on the 0.4.0 branch — `flutter test` 178 green (14 for the dot grid);
   `cd example && flutter test` 45 green (38 catalogue sweeps over 13 widths and
   5 text scales, 7 reading-floor widths).
 - The light theme was pixel-identical before and after the first lamplight pass
@@ -183,9 +183,6 @@ matters is enforced by scripts in `tool/`, not by prose.
   written against its word is part of the run and never parts from it.
 - No caret and no selection in a column — reading only. Editing wants
   vertext's source map, which does not cross the FFI wire yet.
-- 0.3.1 is not tagged — it waits for Bayanasar's explicit yes on its release
-  PR. Until then an app pinned to a tag draws 裏, 峯, 寃 and the other forms
-  Big5 leaves out in 文楷.
 - 正楷 in a consuming app on a device — fey builds against 0.3.0 (fey #94,
   merged at 8e8ed5c) and has been looked at on one Android e-ink device, a
   Note Air 5C, in Traditional and Simplified (fey #94, comment 17924); that
@@ -280,7 +277,8 @@ matters is enforced by scripts in `tool/`, not by prose.
   or its issue; an approval or a merge is not that yes. An MR's "After merge"
   steps wait until its reviews have been read — 0.2.3 was tagged 52 seconds
   after #43 merged, though review 531 on it said the merge was not the
-  go-ahead (#45).
+  go-ahead (#45). Superseded 2026-12-30 (Bayanasar): a release is made where
+  it is needed, on a green commit of `main`, without that yes.
 - 2026-11-19 `kWabMonoFallback` lists the bundled WabKai right after WabMono,
   ahead of every system face — JetBrains Mono has no CJK, and the system
   faces behind it drew Chinese as a sans on Android, as empty boxes on a Linux
